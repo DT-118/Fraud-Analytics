@@ -35,11 +35,12 @@ AUTH_BROWSER_DOWNGRADE:
 AUTH_LANGUAGE_FLIP:
   flip_window_seconds: 86400  # 86400 seconds = 24 hours
 
-# Configured off-hours window (generic — AUTH/LOGIN/CONSENT/WALLET).
-# The feature evaluates event_time in Asia/Kolkata.
+# Configured off-hours window (generic — AUTH/LOGIN/WALLET).
+# The feature evaluates event_time in Asia/Dubai.
 ODD_HOUR_ACTIVITY:
-  odd_hour_start: 0  # 00:00 IST
-  odd_hour_end: 4    # 04:00 IST
+  timezone: Asia/Dubai
+  odd_hour_start: 0  # 00:00 Asia/Dubai
+  odd_hour_end: 4    # 04:00 Asia/Dubai
 
 # Device: number of distinct devices allowed before a new-device event
 # becomes a fraud signal. The allowance is shared across services.

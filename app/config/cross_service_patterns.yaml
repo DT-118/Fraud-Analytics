@@ -42,14 +42,6 @@ patterns:
     window_minutes: 60
     reason: HIGH_LOGIN_BEFORE_AUTH_60MIN
 
-  # Detects critical authentication activity followed by consent activity.
-  - trigger_service: AUTH
-    trigger_risk_levels:
-      - CRITICAL
-    target_service: CONSENT
-    window_minutes: 60
-    reason: CRITICAL_AUTH_BEFORE_CONSENT_60MIN
-
   # Detects suspicious wallet activity followed by a later login.
   - trigger_service: WALLET
     trigger_risk_levels:
@@ -58,12 +50,3 @@ patterns:
     target_service: LOGIN
     window_minutes: 120
     reason: HIGH_WALLET_BEFORE_LOGIN_120MIN
-
-  # Detects suspicious consent activity followed quickly by wallet activity.
-  - trigger_service: CONSENT
-    trigger_risk_levels:
-      - HIGH
-      - CRITICAL
-    target_service: WALLET
-    window_minutes: 15
-    reason: HIGH_CONSENT_BEFORE_WALLET_15MIN

@@ -29,7 +29,7 @@ rules:
       - min: 3
         weight: 60
 
-  # Detects an explicit biometric liveness spoof result. Generic — AUTH/WALLET/CONSENT/LOGIN.
+  # Detects an explicit biometric liveness spoof result. Generic — AUTH/WALLET/LOGIN.
   BIOMETRIC_SPOOF_DETECTED:
     enabled: true
     description: "Flags a biometric attempt with a detected liveness spoof."
@@ -41,7 +41,7 @@ rules:
       - min: 2
         weight: 100
 
-  # Detects biometric attempts where required liveness verification is missing. Generic — AUTH/WALLET/CONSENT/LOGIN.
+  # Detects biometric attempts where required liveness verification is missing. Generic — AUTH/WALLET/LOGIN.
   LIVENESS_RESULT_MISSING:
     enabled: true
     description: "Flags biometric attempts where required liveness verification is missing."
@@ -50,7 +50,7 @@ rules:
       - min: 1
         weight: 60
 
-  # Detects repeated live-face-to-UDB identity mismatches.Generic — AUTH/WALLET/CONSENT/LOGIN.
+  # Detects repeated live-face-to-UDB identity mismatches.Generic — AUTH/WALLET/LOGIN.
   UDB_FACE_MISMATCH:
     enabled: true
     description: "Flags repeated live-face-to-UDB identity mismatches."
@@ -65,11 +65,11 @@ rules:
       - min: 3
         weight: 60
 
-  # Detects a device shared by an unusually high number of distinct subjects.Generic — AUTH/WALLET/CONSENT/LOGIN.
+  # Detects a device shared by an unusually high number of distinct subscribers.Generic — AUTH/WALLET/LOGIN.
   DEVICE_SHARED_ACCOUNTS:
-    enabled: true
-    description: "Flags a device used by an unusually high number of distinct subjects over a long window."
-    feature: device_subject_count
+    enabled: false
+    description: "Flags a device used by an unusually high number of distinct subscribers over a long window."
+    feature: device_subscriber_count
     thresholds:
       - min: 8
         max: 14
@@ -77,11 +77,11 @@ rules:
       - min: 15
         weight: 70
 
-  # Detects a device shared by an unusually high number of distinct subjects in short time window.Generic — AUTH/WALLET/CONSENT/LOGIN.
+  # Detects a device shared by an unusually high number of distinct subscribers in short time window.Generic — AUTH/WALLET/LOGIN.
   DEVICE_SHARED_ACCOUNTS_BURST:
-    enabled: true
-    description: "Flags several distinct subjects using the same device within a short window."
-    feature: device_subject_burst
+    enabled: false
+    description: "Flags several distinct subscribers using the same device within a short window."
+    feature: device_subscriber_burst
     thresholds:
       - min: 3
         max: 3
@@ -92,25 +92,25 @@ rules:
       - min: 5
         weight: 70
 
-  # Detects the first event from a new device after the subject exceeds the device allowance.Generic — AUTH/WALLET/CONSENT/LOGIN.
+  # Detects the first event from a new device after the subscriber exceeds the device allowance.Generic — AUTH/WALLET/LOGIN.
   DEVICE_NEW_DEVICE_ALLOWANCE:
     enabled: true
     description: "Flags activity from a new device after the configured free-device allowance is exceeded."
     feature: is_new_device
     thresholds:
       - min: 1
-        weight: 45
+        weight: 60
 
-  # Detects rapid switching between newly observed devices.Generic — AUTH/WALLET/CONSENT/LOGIN.
+  # Detects rapid switching between newly observed devices.Generic — AUTH/WALLET/LOGIN.
   DEVICE_SWITCH_VELOCITY:
     enabled: true
-    description: "Flags multiple new devices being added by the same subject in a short window."
+    description: "Flags multiple new devices being added by the same subscriber in a short window."
     feature: device_switch_velocity
     thresholds:
       - min: 2
         weight: 45
 
-  # Detects events originating from an IP address on the active blocklist.Generic — AUTH/WALLET/CONSENT/LOGIN.
+  # Detects events originating from an IP address on the active blocklist.Generic — AUTH/WALLET/LOGIN.
   IP_BLOCKLIST_MATCH:
     enabled: true
     description: "Flags an event originating from an IP address on the active fraud blocklist."
@@ -119,8 +119,8 @@ rules:
       - min: 1
         weight: 50
     
-  # Detects repeated geographic-location changes for the subject within the
-  # configured window. Generic — AUTH/LOGIN/CONSENT/WALLET.
+  # Detects repeated geographic-location changes for the subscriber within the
+  # configured window. Generic — AUTH/LOGIN/WALLET.
   GEO_VELOCITY:
     enabled: true
     description: "Flags repeated geographic-location changes within the configured window."
@@ -135,7 +135,7 @@ rules:
       - min: 3
         weight: 70
 
-  # Detects activity outside the geographic policy allowed for the service.Generic — AUTH/WALLET/CONSENT/LOGIN.
+  # Detects activity outside the geographic policy allowed for the service.Generic — AUTH/WALLET/LOGIN.
   GEO_POLICY_VIOLATION:
     enabled: true
     description: "Flags activity originating outside the configured geographic policy."
@@ -144,7 +144,7 @@ rules:
       - min: 1
         weight: 80
   
-  # Detects activity occuring during configured off-hours.Generic — AUTH/WALLET/CONSENT/LOGIN.
+  # Detects activity occuring during configured off-hours.Generic — AUTH/WALLET/LOGIN.
   ODD_HOUR_ACTIVITY:
     enabled: true
     description: "Flags an activity occurring during configured off-hours."
@@ -153,10 +153,10 @@ rules:
       - min: 1
         weight: 15
 
-  # Detects behavior that significantly deviates from the subject's historical baseline. Generic — AUTH/WALLET/CONSENT/LOGIN.
+  # Detects behavior that significantly deviates from the subscriber's historical baseline. Generic — AUTH/WALLET/LOGIN.
   BASELINE_BEHAVIOR_ANOMALY:
     enabled: true
-    description: "Flags behavior that significantly deviates from the subject's historical baseline."
+    description: "Flags behavior that significantly deviates from the subscriber's historical baseline."
     feature: deviation_score
     thresholds:
       - min: 50

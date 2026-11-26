@@ -20,7 +20,3 @@ LOGIN:
 WALLET:
   allowed_prefixes:
     - AE
-
-CONSENT:
-  allowed_prefixes:
-    - AE

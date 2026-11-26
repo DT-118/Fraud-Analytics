@@ -1,0 +1,927 @@
+2026-11-19 06:29:30.857 | INFO     | server._serve:103 | Started server process [4824]
+2026-11-19 06:29:30.886 | INFO     | on.startup:48 | Waiting for application startup.
+2026-11-19 06:29:31.276 | INFO     | db_pool.__init__:134 | [DB_POOL] created min=5 max=50 wait=5.0s validate_after=30s connect_timeout=5s
+2026-11-19 06:29:31.278 | INFO     | db_pool.warm_up_pool:301 | [DB_POOL] ready min=5 max=50 | Postgres max_connections=100 reserved=3 | budget=87 => about 1 worker process(es) fit at DB_POOL_MAX=50
+2026-11-19 06:29:31.893 | INFO     | geo_features.warm_up_geocoder:77 | [GEO] reverse geocoder loaded
+2026-11-19 06:29:31.894 | INFO     | email_dispatcher.email_retry_loop:218 | [EMAIL] retry loop started interval=60s max_attempts=5 stale_after=60s batch=50
+2026-11-19 06:29:31.895 | INFO     | on.startup:62 | Application startup complete.
+2026-11-19 06:29:31.896 | INFO     | server._log_started_message:234 | Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)
+2026-11-19 06:30:04.054 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:30:04.056 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 06:30:04.245 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 06:30:04.251 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:30:42.258 | INFO     | redis_client._get_client:156 | [REDIS] Connected
+2026-11-19 06:30:42.271 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rate_limits.yaml
+2026-11-19 06:30:42.277 | WARNING  | api.validation_error_handler:143 | FE-400: POST /v2/score rejected: [{'field': 'eventTime', 'message': 'Value error, event_time cannot be more than 3600 seconds in the past'}]
+2026-11-19 06:30:42.277 | INFO     | h11_impl.send:477 | 127.0.0.1:55991 - "POST /v2/score HTTP/1.1" 400
+2026-11-19 06:40:05.911 | INFO     | server.shutdown:282 | Shutting down
+2026-11-19 06:40:06.017 | INFO     | on.shutdown:67 | Waiting for application shutdown.
+2026-11-19 06:40:06.018 | INFO     | email_dispatcher.email_retry_loop:232 | [EMAIL] retry loop stopped
+2026-11-19 06:40:06.018 | INFO     | fraud_service.shutdown_async_executor:62 | [SERVICE] Draining async executor before shutdown...
+2026-11-19 06:40:06.018 | INFO     | fraud_service.shutdown_async_executor:64 | [SERVICE] Async executor drained
+2026-11-19 06:40:06.020 | INFO     | db_pool.close_pool:351 | [DB_POOL] pool closed cleanly on shutdown
+2026-11-19 06:40:06.024 | INFO     | on.shutdown:76 | Application shutdown complete.
+2026-11-19 06:40:06.025 | INFO     | server._serve:113 | Finished server process [4824]
+2026-11-19 06:40:09.639 | INFO     | server._serve:103 | Started server process [11764]
+2026-11-19 06:40:09.648 | INFO     | on.startup:48 | Waiting for application startup.
+2026-11-19 06:40:09.978 | INFO     | db_pool.__init__:134 | [DB_POOL] created min=5 max=50 wait=5.0s validate_after=30s connect_timeout=5s
+2026-11-19 06:40:09.980 | INFO     | db_pool.warm_up_pool:301 | [DB_POOL] ready min=5 max=50 | Postgres max_connections=100 reserved=3 | budget=87 => about 1 worker process(es) fit at DB_POOL_MAX=50
+2026-11-19 06:40:10.638 | INFO     | geo_features.warm_up_geocoder:77 | [GEO] reverse geocoder loaded
+2026-11-19 06:40:10.638 | INFO     | email_dispatcher.email_retry_loop:218 | [EMAIL] retry loop started interval=60s max_attempts=5 stale_after=60s batch=50
+2026-11-19 06:40:10.639 | INFO     | on.startup:62 | Application startup complete.
+2026-11-19 06:40:10.640 | INFO     | server._log_started_message:234 | Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)
+2026-11-19 06:51:42.734 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 06:51:42.736 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 06:51:42.740 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 06:51:42.741 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 06:51:42.902 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 06:51:42.913 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 06:51:42.924 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 06:51:42.939 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 06:51:43.112 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 06:51:43.308 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 06:51:48.150 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 06:51:48.158 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 06:51:48.174 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 06:51:48.183 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 06:51:48.929 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:51:48.929 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 06:51:48.996 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:51:48.999 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 06:51:53.009 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 06:51:53.015 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 06:51:53.020 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 06:51:53.149 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 06:51:54.838 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 06:51:54.841 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 06:51:54.847 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 06:51:54.864 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 06:51:55.161 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 06:51:55.504 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:51:55.506 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 06:51:56.032 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 06:51:56.033 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 06:51:56.034 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 06:51:56.056 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 06:51:56.332 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /v2/admin/rules HTTP/1.1" 200
+2026-11-19 06:51:56.437 | INFO     | redis_client._get_client:156 | [REDIS] Connected
+2026-11-19 06:51:56.440 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rate_limits.yaml
+2026-11-19 06:51:56.458 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rules\auth_rules.yaml
+2026-11-19 06:51:56.474 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rules\login_rules.yaml
+2026-11-19 06:51:56.497 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rules\wallet_rules.yaml
+2026-11-19 06:51:56.502 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/rules HTTP/1.1" 200
+2026-11-19 06:51:56.574 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /v2/admin/users?limit=25&offset=0 HTTP/1.1" 200
+2026-11-19 06:51:56.607 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /v2/admin/users/stats HTTP/1.1" 200
+2026-11-19 06:51:56.735 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/users?limit=25&offset=0 HTTP/1.1" 200
+2026-11-19 06:51:56.736 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/users/stats HTTP/1.1" 200
+2026-11-19 06:51:57.174 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:51:57.500 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/cross-service/flags HTTP/1.1" 200
+2026-11-19 06:51:57.590 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/cross-service/flags HTTP/1.1" 200
+2026-11-19 06:51:57.818 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/sessions?page=1&limit=10 HTTP/1.1" 200
+2026-11-19 06:51:57.934 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/sessions?page=1&limit=10 HTTP/1.1" 200
+2026-11-19 06:51:58.190 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/threats/summary HTTP/1.1" 200
+2026-11-19 06:51:58.255 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/threats/summary HTTP/1.1" 200
+2026-11-19 06:51:58.430 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/rules/stats HTTP/1.1" 200
+2026-11-19 06:51:58.543 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/rules/stats HTTP/1.1" 200
+2026-11-19 06:51:58.781 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:51:58.785 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 06:51:59.163 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 06:51:59.165 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 06:51:59.169 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 06:51:59.178 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 06:51:59.381 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 06:51:59.394 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:51:59.847 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions/ee137788-6d33-4fea-80fc-8c6b2ad4e94e HTTP/1.1" 200
+2026-11-19 06:51:59.934 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions/ee137788-6d33-4fea-80fc-8c6b2ad4e94e HTTP/1.1" 200
+2026-11-19 06:52:00.021 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:52:00.022 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 06:52:00.606 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions/6224db7e-411d-456b-a7a9-6ef86adcf8cc HTTP/1.1" 200
+2026-11-19 06:52:00.701 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions/6224db7e-411d-456b-a7a9-6ef86adcf8cc HTTP/1.1" 200
+2026-11-19 06:52:00.819 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:52:00.823 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 06:52:01.142 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 06:52:01.143 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 06:52:01.166 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 06:52:01.169 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 06:52:01.472 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /v2/admin/scoring/rate-limits HTTP/1.1" 200
+2026-11-19 06:52:01.635 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/scoring/rate-limits HTTP/1.1" 200
+2026-11-19 06:52:02.045 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /v2/admin/scoring/exception-score HTTP/1.1" 200
+2026-11-19 06:52:02.216 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\exception_scores.yaml
+2026-11-19 06:52:02.217 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/scoring/exception-score HTTP/1.1" 200
+2026-11-19 06:52:02.573 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /v2/admin/scoring/subscriber-type-modifiers HTTP/1.1" 200
+2026-11-19 06:52:02.744 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\subscriber_type_modifiers_config.yaml
+2026-11-19 06:52:02.747 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/scoring/subscriber-type-modifiers HTTP/1.1" 200
+2026-11-19 06:52:03.194 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /v2/admin/ip/flagged HTTP/1.1" 200
+2026-11-19 06:52:03.269 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/ip/flagged HTTP/1.1" 200
+2026-11-19 06:52:03.517 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /v2/admin/scoring/risk-bands HTTP/1.1" 200
+2026-11-19 06:52:03.601 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\scoring\scores.yaml
+2026-11-19 06:52:03.603 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/scoring/risk-bands HTTP/1.1" 200
+2026-11-19 06:52:04.129 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rules\login_rules.yaml
+2026-11-19 06:52:04.133 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/rules HTTP/1.1" 200
+2026-11-19 06:52:04.623 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/users?limit=25&offset=0 HTTP/1.1" 200
+2026-11-19 06:52:04.625 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/users/stats HTTP/1.1" 200
+2026-11-19 06:52:05.316 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:52:05.389 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:52:05.741 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/cross-service/flags HTTP/1.1" 200
+2026-11-19 06:52:06.183 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/sessions?page=1&limit=10 HTTP/1.1" 200
+2026-11-19 06:52:06.559 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/threats/summary HTTP/1.1" 200
+2026-11-19 06:52:06.623 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/threats/summary HTTP/1.1" 200
+2026-11-19 06:52:06.938 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/rules/stats HTTP/1.1" 200
+2026-11-19 06:52:07.384 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:52:07.385 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 06:52:08.365 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 06:52:08.371 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 06:52:08.384 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 06:52:08.388 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 06:52:08.445 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 06:52:08.752 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 06:52:08.777 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:52:08.781 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 06:52:09.747 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 06:52:09.752 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 06:52:09.753 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 06:52:09.767 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 06:52:10.158 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 06:52:10.497 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /v2/admin/scoring/exception-score HTTP/1.1" 200
+2026-11-19 06:52:10.566 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/scoring/exception-score HTTP/1.1" 200
+2026-11-19 06:52:11.310 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rules\login_rules.yaml
+2026-11-19 06:52:11.315 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/rules HTTP/1.1" 200
+2026-11-19 06:52:11.912 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:52:11.914 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 06:52:12.209 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions/7f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 HTTP/1.1" 200
+2026-11-19 06:52:12.329 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions/7f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 HTTP/1.1" 200
+2026-11-19 06:52:12.731 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:52:12.732 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 06:52:13.265 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /v2/admin/scoring/rate-limits HTTP/1.1" 200
+2026-11-19 06:52:13.346 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/scoring/rate-limits HTTP/1.1" 200
+2026-11-19 06:52:13.775 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/scoring/exception-score HTTP/1.1" 200
+2026-11-19 06:52:14.352 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/scoring/rate-limits HTTP/1.1" 200
+2026-11-19 06:52:14.869 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/scoring/exception-score HTTP/1.1" 200
+2026-11-19 06:52:15.296 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/scoring/rate-limits HTTP/1.1" 200
+2026-11-19 06:52:20.679 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/scoring/exception-score HTTP/1.1" 200
+2026-11-19 06:52:42.076 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /auth/login HTTP/1.1" 200
+2026-11-19 06:52:42.488 | INFO     | portal_auth_api.login:593 | [AUTH] Login success username=superadmin role=SUPERADMIN
+2026-11-19 06:52:42.489 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "POST /auth/login HTTP/1.1" 200
+2026-11-19 06:52:42.703 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 06:52:42.703 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 06:52:42.717 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 06:52:42.724 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 06:52:42.842 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 06:52:43.049 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 06:52:43.117 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 06:52:47.185 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/rules HTTP/1.1" 200
+2026-11-19 06:52:50.220 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/users?limit=25&offset=0 HTTP/1.1" 200
+2026-11-19 06:52:50.236 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/admin/users/stats HTTP/1.1" 200
+2026-11-19 06:52:52.524 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:52:52.625 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:52:54.116 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/cross-service/flags HTTP/1.1" 200
+2026-11-19 06:52:55.460 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/sessions?page=1&limit=10 HTTP/1.1" 200
+2026-11-19 06:52:55.614 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/sessions?page=1&limit=10 HTTP/1.1" 200
+2026-11-19 06:52:56.501 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/threats/summary HTTP/1.1" 200
+2026-11-19 06:52:57.414 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/rules/stats HTTP/1.1" 200
+2026-11-19 06:52:58.275 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 06:52:58.293 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 06:53:00.206 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 06:53:00.209 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 06:53:00.236 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 06:53:00.241 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 06:53:00.592 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:04:10.935 | INFO     | server.shutdown:282 | Shutting down
+2026-11-19 07:04:11.042 | INFO     | on.shutdown:67 | Waiting for application shutdown.
+2026-11-19 07:04:11.043 | INFO     | email_dispatcher.email_retry_loop:232 | [EMAIL] retry loop stopped
+2026-11-19 07:04:11.043 | INFO     | fraud_service.shutdown_async_executor:62 | [SERVICE] Draining async executor before shutdown...
+2026-11-19 07:04:11.044 | INFO     | fraud_service.shutdown_async_executor:64 | [SERVICE] Async executor drained
+2026-11-19 07:04:11.045 | INFO     | db_pool.close_pool:351 | [DB_POOL] pool closed cleanly on shutdown
+2026-11-19 07:04:11.045 | INFO     | on.shutdown:76 | Application shutdown complete.
+2026-11-19 07:04:11.045 | INFO     | server._serve:113 | Finished server process [11764]
+2026-11-19 07:12:52.029 | INFO     | server._serve:103 | Started server process [27916]
+2026-11-19 07:12:52.048 | INFO     | on.startup:48 | Waiting for application startup.
+2026-11-19 07:12:52.574 | INFO     | db_pool.__init__:134 | [DB_POOL] created min=5 max=50 wait=5.0s validate_after=30s connect_timeout=5s
+2026-11-19 07:12:52.597 | INFO     | db_pool.warm_up_pool:301 | [DB_POOL] ready min=5 max=50 | Postgres max_connections=100 reserved=3 | budget=87 => about 1 worker process(es) fit at DB_POOL_MAX=50
+2026-11-19 07:12:53.295 | INFO     | geo_features.warm_up_geocoder:77 | [GEO] reverse geocoder loaded
+2026-11-19 07:12:53.295 | INFO     | email_dispatcher.email_retry_loop:218 | [EMAIL] retry loop started interval=60s max_attempts=5 stale_after=60s batch=50
+2026-11-19 07:12:53.296 | INFO     | on.startup:62 | Application startup complete.
+2026-11-19 07:12:53.297 | INFO     | server._log_started_message:234 | Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)
+2026-11-19 07:13:20.699 | INFO     | redis_client._get_client:156 | [REDIS] Connected
+2026-11-19 07:13:20.702 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rate_limits.yaml
+2026-11-19 07:13:20.709 | WARNING  | api.validation_error_handler:143 | FE-400: POST /v2/score rejected: [{'field': 'eventTime', 'message': 'Value error, event_time cannot be more than 3600 seconds in the past'}]
+2026-11-19 07:13:20.710 | INFO     | h11_impl.send:477 | 127.0.0.1:59554 - "POST /v2/score HTTP/1.1" 400
+2026-11-19 07:13:29.558 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=1f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:13:29.561 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\idempotency_ttl_config.yaml
+2026-11-19 07:13:29.562 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=1f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:13:29.610 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rules\auth_rules.yaml
+2026-11-19 07:13:29.618 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\redis_ttl.yml
+2026-11-19 07:13:29.621 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\geo_policy.yaml
+2026-11-19 07:13:29.626 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:13:29.642 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:13:29.645 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\redis_ttl.yml
+2026-11-19 07:13:29.662 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\profile_amplifier.yaml
+2026-11-19 07:13:29.662 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=1f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:13:29.674 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\session_config.yaml
+2026-11-19 07:13:29.717 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=1f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 score=0 risk=NORISK
+2026-11-19 07:13:29.718 | INFO     | h11_impl.send:477 | 127.0.0.1:50918 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:13:29.725 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\service_weights.yaml
+2026-11-19 07:13:29.737 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\cross_service_patterns.yaml
+2026-11-19 07:13:29.744 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=0.00 composite=0.00 cross_flag=False
+2026-11-19 07:13:29.749 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=0 risk=NORISK
+2026-11-19 07:13:30.243 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/rules/stats HTTP/1.1" 200
+2026-11-19 07:13:30.322 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/rules/stats HTTP/1.1" 200
+2026-11-19 07:13:34.030 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/threats/summary HTTP/1.1" 200
+2026-11-19 07:13:34.090 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/threats/summary HTTP/1.1" 200
+2026-11-19 07:13:35.593 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/sessions?page=1&limit=10 HTTP/1.1" 200
+2026-11-19 07:13:35.666 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/sessions?page=1&limit=10 HTTP/1.1" 200
+2026-11-19 07:13:36.776 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/cross-service/flags HTTP/1.1" 200
+2026-11-19 07:13:36.877 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/cross-service/flags HTTP/1.1" 200
+2026-11-19 07:13:54.024 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscribers HTTP/1.1" 200
+2026-11-19 07:13:54.094 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 07:13:56.605 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=2f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:13:56.605 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=2f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:13:56.623 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=2f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:13:56.629 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=2f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 score=0 risk=NORISK
+2026-11-19 07:13:56.630 | INFO     | h11_impl.send:477 | 127.0.0.1:64862 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:13:56.637 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=0.00 composite=0.00 cross_flag=False
+2026-11-19 07:13:56.639 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=0 risk=NORISK
+2026-11-19 07:14:02.674 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/users/1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22/actions?page=1&limit=20 HTTP/1.1" 200
+2026-11-19 07:14:02.726 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/users/1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22/actions?page=1&limit=20 HTTP/1.1" 200
+2026-11-19 07:14:04.946 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/users/2a95d1e6-2296-43c2-af02-3808a75d3b05/actions?page=1&limit=20 HTTP/1.1" 200
+2026-11-19 07:14:05.056 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/users/2a95d1e6-2296-43c2-af02-3808a75d3b05/actions?page=1&limit=20 HTTP/1.1" 200
+2026-11-19 07:14:06.932 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/users/2f4b7c4e-7a4d-4e9b-2c45-9d2f9f2a4b22/actions?page=1&limit=20 HTTP/1.1" 200
+2026-11-19 07:14:07.054 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/users/2f4b7c4e-7a4d-4e9b-2c45-9d2f9f2a4b22/actions?page=1&limit=20 HTTP/1.1" 200
+2026-11-19 07:14:09.360 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/users/2f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22/actions?page=1&limit=20 HTTP/1.1" 200
+2026-11-19 07:14:09.428 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/users/2f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22/actions?page=1&limit=20 HTTP/1.1" 200
+2026-11-19 07:14:10.437 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=3f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:14:10.438 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=3f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:14:10.450 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rule_reasons.yaml
+2026-11-19 07:14:10.459 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\subscriber_type_modifiers_config.yaml
+2026-11-19 07:14:10.460 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=3f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:14:10.473 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=3f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 score=30 risk=MEDIUM
+2026-11-19 07:14:10.474 | INFO     | h11_impl.send:477 | 127.0.0.1:64869 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:14:10.478 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=4.00 composite=1.20 cross_flag=False
+2026-11-19 07:14:10.479 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=30 risk=MEDIUM
+2026-11-19 07:14:11.821 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/users/2f5b7c4e-7a4d-4e9b-2c45-9d2f9f2a4b22/actions?page=1&limit=20 HTTP/1.1" 200
+2026-11-19 07:14:11.890 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/users/2f5b7c4e-7a4d-4e9b-2c45-9d2f9f2a4b22/actions?page=1&limit=20 HTTP/1.1" 200
+2026-11-19 07:14:13.946 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/users/7aa11294-38f1-4769-b9b3-931edd4e2a06/actions?page=1&limit=20 HTTP/1.1" 200
+2026-11-19 07:14:14.025 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/users/7aa11294-38f1-4769-b9b3-931edd4e2a06/actions?page=1&limit=20 HTTP/1.1" 200
+2026-11-19 07:14:16.459 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/users/a28037f0-116e-4b67-a4bf-9288dec9cb62/actions?page=1&limit=20 HTTP/1.1" 200
+2026-11-19 07:14:16.539 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/users/a28037f0-116e-4b67-a4bf-9288dec9cb62/actions?page=1&limit=20 HTTP/1.1" 200
+2026-11-19 07:14:18.831 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/users/d63a31bc-f353-402f-862c-7357415983dd/actions?page=1&limit=20 HTTP/1.1" 200
+2026-11-19 07:14:18.909 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/users/d63a31bc-f353-402f-862c-7357415983dd/actions?page=1&limit=20 HTTP/1.1" 200
+2026-11-19 07:14:23.825 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=4f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:14:23.826 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=4f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:14:23.837 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=4f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:14:23.842 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=4f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 score=60 risk=HIGH
+2026-11-19 07:14:23.843 | INFO     | h11_impl.send:477 | 127.0.0.1:64875 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:14:23.846 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=15.00 effective=24.00
+2026-11-19 07:14:23.848 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=24.00 composite=8.04 cross_flag=False
+2026-11-19 07:14:23.850 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=60 risk=HIGH
+2026-11-19 07:14:26.035 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:14:26.046 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:14:26.048 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:14:26.049 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:14:26.120 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:14:26.122 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:14:26.129 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:14:26.132 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:14:26.651 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:14:26.730 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:14:34.619 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 07:14:34.620 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscribers HTTP/1.1" 200
+2026-11-19 07:14:34.714 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 07:14:34.715 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 07:14:39.321 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=5f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:14:39.322 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=5f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:14:39.328 | INFO     | session_service.get_session_amplifier:87 | [SESSION] Persistent suspicion in session 2f4b7c4e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.10
+2026-11-19 07:14:39.336 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=5f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:14:39.340 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=5f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 score=88 risk=CRITICAL
+2026-11-19 07:14:39.341 | INFO     | h11_impl.send:477 | 127.0.0.1:55494 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:14:39.344 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=45.00 effective=59.24
+2026-11-19 07:14:39.347 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=59.24 composite=23.40 cross_flag=False
+2026-11-19 07:14:39.348 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=88 risk=CRITICAL
+2026-11-19 07:14:48.605 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:14:48.607 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:14:48.609 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:14:48.612 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:14:48.741 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:14:48.769 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:14:48.814 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:14:48.816 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:14:49.289 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:14:49.363 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:14:53.040 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:14:53.040 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:14:53.048 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:14:53.049 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:14:53.097 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:14:53.152 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:14:53.154 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:14:53.159 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:14:53.491 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:14:53.559 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:15:13.951 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=6f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:15:13.951 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=6f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:15:13.956 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 2f4b7c4e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:15:13.967 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=6f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:15:13.972 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=6f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 score=100 risk=CRITICAL
+2026-11-19 07:15:13.973 | INFO     | h11_impl.send:477 | 127.0.0.1:57428 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:15:13.976 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=75.00 effective=93.53
+2026-11-19 07:15:13.979 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=93.53 composite=44.44 cross_flag=False
+2026-11-19 07:15:13.980 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=100 risk=CRITICAL
+2026-11-19 07:16:05.944 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:16:05.945 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:16:05.948 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 2f4b7c4e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:16:05.958 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:16:05.962 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f4b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 score=0 risk=NORISK
+2026-11-19 07:16:05.963 | INFO     | h11_impl.send:477 | 127.0.0.1:50408 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:16:05.969 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=2f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=0.00 composite=0.00 cross_flag=False
+2026-11-19 07:16:05.970 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=2f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=0 risk=NORISK
+2026-11-19 07:16:34.062 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:16:34.084 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:16:34.086 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:16:34.087 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:16:34.117 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:16:34.220 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:16:34.222 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:16:34.224 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:16:34.775 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:16:34.840 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:16:41.714 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f1b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:16:41.715 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f1b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:16:41.718 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 2f4b7c4e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:16:41.725 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=MEDIUM conf=0.70 multiplier=1.105
+2026-11-19 07:16:41.726 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f1b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:16:41.730 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f1b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 score=25 risk=LOW
+2026-11-19 07:16:41.732 | INFO     | h11_impl.send:477 | 127.0.0.1:60915 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:16:41.740 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=75.00 effective=92.32
+2026-11-19 07:16:41.743 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=92.32 composite=58.80 cross_flag=False
+2026-11-19 07:16:41.744 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=25 risk=LOW
+2026-11-19 07:16:42.370 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:16:42.371 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:16:42.372 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:16:42.373 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:16:42.447 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:16:42.456 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:16:42.458 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:16:42.484 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:16:43.257 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:16:43.322 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:16:44.889 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:16:44.914 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:16:44.918 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:16:44.919 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:16:44.948 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:16:44.983 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:16:44.985 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:16:44.989 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:16:45.490 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:16:45.555 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:16:51.131 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:16:51.138 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:16:51.140 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:16:51.146 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:16:51.215 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:16:51.221 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:16:51.228 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:16:51.240 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:16:51.995 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:16:52.097 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:17:19.777 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:17:19.779 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:17:19.779 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:17:19.780 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:17:19.953 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:17:19.955 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:17:19.956 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:17:19.959 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:17:20.326 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:17:20.415 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:18:30.588 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rate_limits.yaml
+2026-11-19 07:18:30.591 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f1b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:18:30.593 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\idempotency_ttl_config.yaml
+2026-11-19 07:18:30.595 | WARNING  | fraud_service.handle_fraud_event:199 | [SERVICE] Duplicate event_id=8f1b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87, returning stored decision
+2026-11-19 07:18:30.596 | INFO     | h11_impl.send:477 | 127.0.0.1:60206 - "POST /v2/score HTTP/1.1" 409
+2026-11-19 07:18:38.103 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:18:38.104 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:18:38.122 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rules\auth_rules.yaml
+2026-11-19 07:18:38.126 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\redis_ttl.yml
+2026-11-19 07:18:38.128 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\geo_policy.yaml
+2026-11-19 07:18:38.132 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:18:38.135 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:18:38.138 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\redis_ttl.yml
+2026-11-19 07:18:38.146 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\profile_amplifier.yaml
+2026-11-19 07:18:38.146 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=MEDIUM conf=0.75 multiplier=1.113
+2026-11-19 07:18:38.147 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:18:38.151 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\session_config.yaml
+2026-11-19 07:18:38.158 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c4e-9a4d-9e9b-8c45-4d2f2f4a2b87 score=0 risk=NORISK
+2026-11-19 07:18:38.159 | INFO     | h11_impl.send:477 | 127.0.0.1:60208 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:18:38.165 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\service_weights.yaml
+2026-11-19 07:18:38.169 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=75.00 effective=90.15
+2026-11-19 07:18:38.173 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\cross_service_patterns.yaml
+2026-11-19 07:18:38.175 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=90.15 composite=68.20 cross_flag=False
+2026-11-19 07:18:38.177 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=0 risk=NORISK
+2026-11-19 07:18:45.665 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:18:45.819 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:18:45.821 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:18:45.822 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:18:45.883 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:18:46.065 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:18:46.066 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:18:46.077 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:18:46.647 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:18:46.706 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:18:49.405 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 07:18:49.406 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscribers HTTP/1.1" 200
+2026-11-19 07:18:49.487 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 07:18:49.489 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 07:20:10.416 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c1e-9a4d-9e9b-8c45-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:20:10.417 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c1e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:20:10.425 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c1e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:20:10.429 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c1e-9a4d-9e9b-8c45-4d2f2f4a2b87 score=0 risk=NORISK
+2026-11-19 07:20:10.430 | INFO     | h11_impl.send:477 | 127.0.0.1:58541 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:20:10.434 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=3f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=0.00 composite=0.00 cross_flag=False
+2026-11-19 07:20:10.436 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=3f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=0 risk=NORISK
+2026-11-19 07:20:27.077 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c45-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:20:27.078 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:20:27.099 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c45-4d2f2f4a2b87
+2026-11-19 07:20:27.106 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c45-4d2f2f4a2b87 score=0 risk=NORISK
+2026-11-19 07:20:27.108 | INFO     | h11_impl.send:477 | 127.0.0.1:58551 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:20:27.114 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=0.00 composite=0.00 cross_flag=False
+2026-11-19 07:20:27.115 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=0 risk=NORISK
+2026-11-19 07:20:54.471 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 07:20:54.528 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 07:20:57.977 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions/8f2b7c9e-9a4d-9e9b-8c45-4d2f2f4a2b87 HTTP/1.1" 200
+2026-11-19 07:20:58.033 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions/8f2b7c9e-9a4d-9e9b-8c45-4d2f2f4a2b87 HTTP/1.1" 200
+2026-11-19 07:26:20.060 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rate_limits.yaml
+2026-11-19 07:26:20.062 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c55-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:26:20.063 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\idempotency_ttl_config.yaml
+2026-11-19 07:26:20.064 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c55-4d2f2f4a2b87
+2026-11-19 07:26:20.084 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rules\auth_rules.yaml
+2026-11-19 07:26:20.089 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\redis_ttl.yml
+2026-11-19 07:26:20.092 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\geo_policy.yaml
+2026-11-19 07:26:20.096 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:26:20.099 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:26:20.103 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\redis_ttl.yml
+2026-11-19 07:26:20.114 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rule_reasons.yaml
+2026-11-19 07:26:20.124 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\subscriber_type_modifiers_config.yaml
+2026-11-19 07:26:20.126 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\profile_amplifier.yaml
+2026-11-19 07:26:20.127 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c55-4d2f2f4a2b87
+2026-11-19 07:26:20.129 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\session_config.yaml
+2026-11-19 07:26:20.133 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c55-4d2f2f4a2b87 score=30 risk=MEDIUM
+2026-11-19 07:26:20.135 | INFO     | h11_impl.send:477 | 127.0.0.1:61962 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:26:20.139 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\service_weights.yaml
+2026-11-19 07:26:20.145 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\cross_service_patterns.yaml
+2026-11-19 07:26:20.147 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=6.00 composite=1.80 cross_flag=False
+2026-11-19 07:26:20.150 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=30 risk=MEDIUM
+2026-11-19 07:26:54.683 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c65-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:26:54.683 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c65-4d2f2f4a2b87
+2026-11-19 07:26:54.702 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c65-4d2f2f4a2b87
+2026-11-19 07:26:54.707 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c65-4d2f2f4a2b87 score=75 risk=HIGH
+2026-11-19 07:26:54.708 | INFO     | h11_impl.send:477 | 127.0.0.1:61974 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:26:54.711 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=15.00 effective=29.00
+2026-11-19 07:26:54.714 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=29.00 composite=9.96 cross_flag=False
+2026-11-19 07:26:54.717 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=75 risk=HIGH
+2026-11-19 07:27:54.570 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 07:27:54.571 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscribers HTTP/1.1" 200
+2026-11-19 07:27:54.680 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 07:27:54.681 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 07:28:00.038 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:28:00.041 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:28:00.042 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:28:00.043 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:28:00.108 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/scores/distribution HTTP/1.1" 200
+2026-11-19 07:28:00.109 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/risk/bands HTTP/1.1" 200
+2026-11-19 07:28:00.118 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/events/kpis HTTP/1.1" 200
+2026-11-19 07:28:00.135 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscriber-types/stats HTTP/1.1" 200
+2026-11-19 07:28:00.816 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:28:00.887 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/services/transaction-counts HTTP/1.1" 200
+2026-11-19 07:28:15.928 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 07:28:15.929 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscribers HTTP/1.1" 200
+2026-11-19 07:28:15.988 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 07:28:15.990 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 07:28:19.182 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions/8f2b7c9e-9a4d-9e9b-8c65-4d2f2f4a2b87 HTTP/1.1" 200
+2026-11-19 07:28:19.280 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions/8f2b7c9e-9a4d-9e9b-8c65-4d2f2f4a2b87 HTTP/1.1" 200
+2026-11-19 07:29:06.818 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 07:29:06.819 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscribers HTTP/1.1" 200
+2026-11-19 07:29:06.997 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 07:29:06.999 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 07:29:18.613 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c75-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:29:18.614 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c75-4d2f2f4a2b87
+2026-11-19 07:29:18.619 | INFO     | session_service.get_session_amplifier:87 | [SESSION] Persistent suspicion in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.10
+2026-11-19 07:29:18.627 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c75-4d2f2f4a2b87
+2026-11-19 07:29:18.633 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c75-4d2f2f4a2b87 score=88 risk=CRITICAL
+2026-11-19 07:29:18.634 | INFO     | h11_impl.send:477 | 127.0.0.1:62386 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:29:18.637 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=45.00 effective=64.30
+2026-11-19 07:29:18.639 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=64.30 composite=26.26 cross_flag=False
+2026-11-19 07:29:18.641 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=88 risk=CRITICAL
+2026-11-19 07:29:29.856 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c75-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:29:29.858 | WARNING  | fraud_service.handle_fraud_event:199 | [SERVICE] Duplicate event_id=8f2b7c9e-9a4d-9e9b-8c75-4d2f2f4a2b87, returning stored decision
+2026-11-19 07:29:29.859 | INFO     | h11_impl.send:477 | 127.0.0.1:62391 - "POST /v2/score HTTP/1.1" 409
+2026-11-19 07:29:37.115 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:29:37.117 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c95-4d2f2f4a2b87
+2026-11-19 07:29:37.121 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:29:37.128 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c95-4d2f2f4a2b87
+2026-11-19 07:29:37.131 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c95-4d2f2f4a2b87 score=100 risk=CRITICAL
+2026-11-19 07:29:37.132 | INFO     | h11_impl.send:477 | 127.0.0.1:62394 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:29:37.136 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=75.00 effective=98.44
+2026-11-19 07:29:37.139 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=98.44 composite=47.91 cross_flag=False
+2026-11-19 07:29:37.140 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=100 risk=CRITICAL
+2026-11-19 07:29:56.770 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-4d2f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:29:56.771 | WARNING  | fraud_service.handle_fraud_event:199 | [SERVICE] Duplicate event_id=8f2b7c9e-9a4d-9e9b-8c95-4d2f2f4a2b87, returning stored decision
+2026-11-19 07:29:56.772 | INFO     | h11_impl.send:477 | 127.0.0.1:64119 - "POST /v2/score HTTP/1.1" 409
+2026-11-19 07:30:06.250 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-4d3f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:30:06.251 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c95-4d3f2f4a2b87
+2026-11-19 07:30:06.257 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:30:06.265 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=MEDIUM conf=0.63 multiplier=1.095
+2026-11-19 07:30:06.265 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c95-4d3f2f4a2b87
+2026-11-19 07:30:06.269 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c95-4d3f2f4a2b87 score=43 risk=MEDIUM
+2026-11-19 07:30:06.270 | INFO     | h11_impl.send:477 | 127.0.0.1:49745 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:30:06.271 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=75.00 effective=97.40
+2026-11-19 07:30:06.274 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=97.40 composite=62.76 cross_flag=False
+2026-11-19 07:30:06.277 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=43 risk=MEDIUM
+2026-11-19 07:32:12.718 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rate_limits.yaml
+2026-11-19 07:32:12.721 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-4d3f2f4a2b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:32:12.724 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\idempotency_ttl_config.yaml
+2026-11-19 07:32:12.732 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rule_reasons.yaml
+2026-11-19 07:32:12.733 | WARNING  | fraud_service.handle_fraud_event:199 | [SERVICE] Duplicate event_id=8f2b7c9e-9a4d-9e9b-8c95-4d3f2f4a2b87, returning stored decision
+2026-11-19 07:32:12.735 | INFO     | h11_impl.send:477 | 127.0.0.1:58865 - "POST /v2/score HTTP/1.1" 409
+2026-11-19 07:32:19.193 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-4d3f2f4a3b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:32:19.194 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c95-4d3f2f4a3b87
+2026-11-19 07:32:19.233 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rules\auth_rules.yaml
+2026-11-19 07:32:19.235 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:32:19.240 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\redis_ttl.yml
+2026-11-19 07:32:19.242 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\geo_policy.yaml
+2026-11-19 07:32:19.245 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:32:19.248 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:32:19.252 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\redis_ttl.yml
+2026-11-19 07:32:19.264 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\subscriber_type_modifiers_config.yaml
+2026-11-19 07:32:19.266 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\profile_amplifier.yaml
+2026-11-19 07:32:19.266 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=HIGH conf=0.70 multiplier=1.245
+2026-11-19 07:32:19.267 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c95-4d3f2f4a3b87
+2026-11-19 07:32:19.269 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\session_config.yaml
+2026-11-19 07:32:19.274 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c95-4d3f2f4a3b87 score=18 risk=LOW
+2026-11-19 07:32:19.276 | INFO     | h11_impl.send:477 | 127.0.0.1:58867 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:32:19.283 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\service_weights.yaml
+2026-11-19 07:32:19.287 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=75.00 effective=95.23
+2026-11-19 07:32:19.290 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\cross_service_patterns.yaml
+2026-11-19 07:32:19.292 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=95.23 composite=72.50 cross_flag=False
+2026-11-19 07:32:19.294 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=18 risk=LOW
+2026-11-19 07:33:08.726 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-4d3f2f4a4b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:33:08.727 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c95-4d3f2f4a4b87
+2026-11-19 07:33:08.751 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:33:08.759 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=HIGH conf=0.75 multiplier=1.264
+2026-11-19 07:33:08.759 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c95-4d3f2f4a4b87
+2026-11-19 07:33:08.764 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c95-4d3f2f4a4b87 score=25 risk=LOW
+2026-11-19 07:33:08.765 | INFO     | h11_impl.send:477 | 127.0.0.1:58888 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:33:08.769 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=75.00 effective=93.95
+2026-11-19 07:33:08.771 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=93.95 composite=78.94 cross_flag=False
+2026-11-19 07:33:08.773 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=25 risk=LOW
+2026-11-19 07:33:42.273 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-9d3f2f4a4b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:33:42.274 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c95-9d3f2f4a4b87
+2026-11-19 07:33:42.277 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:33:42.283 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=HIGH conf=0.80 multiplier=1.279
+2026-11-19 07:33:42.283 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c95-9d3f2f4a4b87
+2026-11-19 07:33:42.287 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c95-9d3f2f4a4b87 score=37 risk=MEDIUM
+2026-11-19 07:33:42.288 | INFO     | h11_impl.send:477 | 127.0.0.1:63598 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:33:42.291 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=75.00 effective=93.49
+2026-11-19 07:33:42.294 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=93.49 composite=83.30 cross_flag=False
+2026-11-19 07:33:42.295 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=37 risk=MEDIUM
+2026-11-19 07:34:09.568 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-9d4f2f4a4b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:34:09.569 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c95-9d4f2f4a4b87
+2026-11-19 07:34:09.571 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:34:09.576 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=CRITICAL conf=0.83 multiplier=1.501
+2026-11-19 07:34:09.577 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c95-9d4f2f4a4b87
+2026-11-19 07:34:09.580 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c95-9d4f2f4a4b87 score=50 risk=MEDIUM
+2026-11-19 07:34:09.581 | INFO     | h11_impl.send:477 | 127.0.0.1:59174 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:34:09.583 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=75.00 effective=93.64
+2026-11-19 07:34:09.585 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=93.64 composite=86.40 cross_flag=False
+2026-11-19 07:34:09.586 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=50 risk=MEDIUM
+2026-11-19 07:34:29.112 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-9d5f2f4a4b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:34:29.113 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c95-9d5f2f4a4b87
+2026-11-19 07:34:29.119 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:34:29.129 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=CRITICAL conf=0.86 multiplier=1.519
+2026-11-19 07:34:29.130 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c95-9d5f2f4a4b87
+2026-11-19 07:34:29.139 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c95-9d5f2f4a4b87 score=50 risk=MEDIUM
+2026-11-19 07:34:29.140 | INFO     | h11_impl.send:477 | 127.0.0.1:65449 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:34:29.148 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=75.00 effective=93.76
+2026-11-19 07:34:29.152 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=93.76 composite=88.61 cross_flag=False
+2026-11-19 07:34:29.154 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=50 risk=MEDIUM
+2026-11-19 07:34:37.420 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-9d6f2f4a4b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:34:37.421 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c95-9d6f2f4a4b87
+2026-11-19 07:34:37.428 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:34:37.435 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=CRITICAL conf=0.89 multiplier=1.533
+2026-11-19 07:34:37.436 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c95-9d6f2f4a4b87
+2026-11-19 07:34:37.441 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c95-9d6f2f4a4b87 score=50 risk=MEDIUM
+2026-11-19 07:34:37.442 | INFO     | h11_impl.send:477 | 127.0.0.1:65452 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:34:37.446 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=75.00 effective=93.87
+2026-11-19 07:34:37.449 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=93.87 composite=90.19 cross_flag=False
+2026-11-19 07:34:37.451 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=50 risk=MEDIUM
+2026-11-19 07:34:49.416 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f2f4a4b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:34:49.417 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f2f4a4b87
+2026-11-19 07:34:49.422 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:34:49.430 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=CRITICAL conf=0.91 multiplier=1.545
+2026-11-19 07:34:49.431 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f2f4a4b87
+2026-11-19 07:34:49.434 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f2f4a4b87 score=75 risk=HIGH
+2026-11-19 07:34:49.435 | INFO     | h11_impl.send:477 | 127.0.0.1:51247 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:34:49.437 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=90.00 effective=100.00
+2026-11-19 07:34:49.440 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=100.00 composite=93.13 cross_flag=False
+2026-11-19 07:34:49.442 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=75 risk=HIGH
+2026-11-19 07:36:54.430 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f2f4a5b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:36:54.431 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f2f4a5b87
+2026-11-19 07:36:54.436 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:36:54.442 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\redis_ttl.yml
+2026-11-19 07:36:54.451 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=CRITICAL conf=0.93 multiplier=1.556
+2026-11-19 07:36:54.451 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f2f4a5b87
+2026-11-19 07:36:54.456 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f2f4a5b87 score=93 risk=CRITICAL
+2026-11-19 07:36:54.457 | INFO     | h11_impl.send:477 | 127.0.0.1:59644 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:36:54.460 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=100.00 effective=100.00
+2026-11-19 07:36:54.463 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=100.00 composite=95.19 cross_flag=False
+2026-11-19 07:36:54.464 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=93 risk=CRITICAL
+2026-11-19 07:37:10.665 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f7f4a5b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:37:10.666 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f7f4a5b87
+2026-11-19 07:37:10.671 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:37:10.682 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=CRITICAL conf=0.94 multiplier=1.563
+2026-11-19 07:37:10.682 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f7f4a5b87
+2026-11-19 07:37:10.686 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f7f4a5b87 score=100 risk=CRITICAL
+2026-11-19 07:37:10.688 | INFO     | h11_impl.send:477 | 127.0.0.1:59657 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:37:10.690 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=100.00 effective=100.00
+2026-11-19 07:37:10.692 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=100.00 composite=96.63 cross_flag=False
+2026-11-19 07:37:10.693 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=100 risk=CRITICAL
+2026-11-19 07:37:18.960 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rate_limits.yaml
+2026-11-19 07:37:18.962 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b87 service=auth subscriber_type=VISITOR
+2026-11-19 07:37:18.964 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\idempotency_ttl_config.yaml
+2026-11-19 07:37:18.965 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b87
+2026-11-19 07:37:18.969 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:37:18.979 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rule_reasons.yaml
+2026-11-19 07:37:18.984 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=CRITICAL conf=0.95 multiplier=1.570
+2026-11-19 07:37:18.984 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b87
+2026-11-19 07:37:18.987 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b87 score=100 risk=CRITICAL
+2026-11-19 07:37:18.988 | INFO     | h11_impl.send:477 | 127.0.0.1:59659 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:37:18.992 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=100.00 effective=100.00
+2026-11-19 07:37:18.994 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=100.00 composite=97.64 cross_flag=False
+2026-11-19 07:37:18.995 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=100 risk=CRITICAL
+2026-11-19 07:37:28.153 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b97 service=auth subscriber_type=VISITOR
+2026-11-19 07:37:28.153 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b97
+2026-11-19 07:37:28.176 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rules\auth_rules.yaml
+2026-11-19 07:37:28.178 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:37:28.183 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\redis_ttl.yml
+2026-11-19 07:37:28.185 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\geo_policy.yaml
+2026-11-19 07:37:28.188 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:37:28.194 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:37:28.198 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\redis_ttl.yml
+2026-11-19 07:37:28.210 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\subscriber_type_modifiers_config.yaml
+2026-11-19 07:37:28.212 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\profile_amplifier.yaml
+2026-11-19 07:37:28.212 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=CRITICAL conf=0.96 multiplier=1.575
+2026-11-19 07:37:28.213 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b97
+2026-11-19 07:37:28.216 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\session_config.yaml
+2026-11-19 07:37:28.220 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b97 score=100 risk=CRITICAL
+2026-11-19 07:37:28.221 | INFO     | h11_impl.send:477 | 127.0.0.1:59665 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:37:28.228 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\service_weights.yaml
+2026-11-19 07:37:28.230 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=100.00 effective=100.00
+2026-11-19 07:37:28.234 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\cross_service_patterns.yaml
+2026-11-19 07:37:28.236 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=100.00 composite=98.35 cross_flag=False
+2026-11-19 07:37:28.238 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=100 risk=CRITICAL
+2026-11-19 07:38:26.761 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscribers HTTP/1.1" 200
+2026-11-19 07:38:26.887 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 07:38:34.261 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /v2/profile/4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 HTTP/1.1" 200
+2026-11-19 07:38:34.317 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /v2/profile/4f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 HTTP/1.1" 200
+2026-11-19 07:39:17.719 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscribers HTTP/1.1" 200
+2026-11-19 07:39:17.734 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 07:39:17.774 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 07:39:17.784 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 07:39:28.069 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions?page=1&limit=10&status=SCORED&subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 HTTP/1.1" 200
+2026-11-19 07:39:28.218 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED&subscriber_id=1f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 HTTP/1.1" 200
+2026-11-19 07:39:50.860 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions?page=1&limit=10&status=SCORED&subscriber_id=2f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 HTTP/1.1" 200
+2026-11-19 07:39:51.004 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED&subscriber_id=2f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 HTTP/1.1" 200
+2026-11-19 07:40:04.774 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b91 service=auth subscriber_type=VISITOR
+2026-11-19 07:40:04.774 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b91
+2026-11-19 07:40:04.780 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:40:04.790 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b91
+2026-11-19 07:40:04.794 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b91 score=18 risk=LOW
+2026-11-19 07:40:04.795 | INFO     | h11_impl.send:477 | 127.0.0.1:53029 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:40:04.800 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=2f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=3.60 composite=1.08 cross_flag=False
+2026-11-19 07:40:04.801 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=2f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=18 risk=LOW
+2026-11-19 07:40:21.039 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b91 service=auth subscriber_type=VISITOR
+2026-11-19 07:40:21.042 | WARNING  | fraud_service.handle_fraud_event:199 | [SERVICE] Duplicate event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b91, returning stored decision
+2026-11-19 07:40:21.043 | INFO     | h11_impl.send:477 | 127.0.0.1:53034 - "POST /v2/score HTTP/1.1" 409
+2026-11-19 07:40:28.507 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b92 service=auth subscriber_type=VISITOR
+2026-11-19 07:40:28.508 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b92
+2026-11-19 07:40:28.512 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:40:28.522 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b92
+2026-11-19 07:40:28.527 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b92 score=0 risk=NORISK
+2026-11-19 07:40:28.528 | INFO     | h11_impl.send:477 | 127.0.0.1:53042 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:40:28.532 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=2f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=2.40 composite=1.48 cross_flag=False
+2026-11-19 07:40:28.534 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=2f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=0 risk=NORISK
+2026-11-19 07:40:50.046 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b93 service=auth subscriber_type=VISITOR
+2026-11-19 07:40:50.049 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b93
+2026-11-19 07:40:50.053 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:40:50.061 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b93
+2026-11-19 07:40:50.065 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b93 score=0 risk=NORISK
+2026-11-19 07:40:50.066 | INFO     | h11_impl.send:477 | 127.0.0.1:53045 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:40:50.070 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=2f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=1.80 composite=1.58 cross_flag=False
+2026-11-19 07:40:50.072 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=2f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=0 risk=NORISK
+2026-11-19 07:41:22.819 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions?page=1&limit=10&status=SCORED&subscriber_id=2f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 HTTP/1.1" 200
+2026-11-19 07:41:22.934 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED&subscriber_id=2f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 HTTP/1.1" 200
+2026-11-19 07:41:33.202 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions/8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b93 HTTP/1.1" 200
+2026-11-19 07:41:33.309 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions/8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b93 HTTP/1.1" 200
+2026-11-19 07:41:55.225 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c91-9d7f5f4a5b93 service=auth subscriber_type=VISITOR
+2026-11-19 07:41:55.226 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c91-9d7f5f4a5b93
+2026-11-19 07:41:55.229 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 1f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:41:55.237 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c91-9d7f5f4a5b93
+2026-11-19 07:41:55.242 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c91-9d7f5f4a5b93 score=0 risk=NORISK
+2026-11-19 07:41:55.243 | INFO     | h11_impl.send:477 | 127.0.0.1:52079 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:41:55.248 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=0.00 composite=0.00 cross_flag=False
+2026-11-19 07:41:55.250 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=0 risk=NORISK
+2026-11-19 07:42:32.509 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rate_limits.yaml
+2026-11-19 07:42:32.511 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c92-9d7f5f4a5b93 service=auth subscriber_type=VISITOR
+2026-11-19 07:42:32.513 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\idempotency_ttl_config.yaml
+2026-11-19 07:42:32.513 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c92-9d7f5f4a5b93
+2026-11-19 07:42:32.536 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rules\auth_rules.yaml
+2026-11-19 07:42:32.542 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:42:32.545 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\redis_ttl.yml
+2026-11-19 07:42:32.547 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\geo_policy.yaml
+2026-11-19 07:42:32.551 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:42:32.554 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:42:32.558 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\redis_ttl.yml
+2026-11-19 07:42:32.565 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\profile_amplifier.yaml
+2026-11-19 07:42:32.565 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c92-9d7f5f4a5b93
+2026-11-19 07:42:32.569 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\session_config.yaml
+2026-11-19 07:42:32.574 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c92-9d7f5f4a5b93 score=0 risk=NORISK
+2026-11-19 07:42:32.575 | INFO     | h11_impl.send:477 | 127.0.0.1:58832 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:42:32.580 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\service_weights.yaml
+2026-11-19 07:42:32.589 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\cross_service_patterns.yaml
+2026-11-19 07:42:32.591 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=0.00 composite=0.00 cross_flag=False
+2026-11-19 07:42:32.592 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=0 risk=NORISK
+2026-11-19 07:42:53.524 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c93-9d7f5f4a5b93 service=auth subscriber_type=VISITOR
+2026-11-19 07:42:53.525 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c93-9d7f5f4a5b93
+2026-11-19 07:42:53.539 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c93-9d7f5f4a5b93
+2026-11-19 07:42:53.543 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c93-9d7f5f4a5b93 score=0 risk=NORISK
+2026-11-19 07:42:53.544 | INFO     | h11_impl.send:477 | 127.0.0.1:58835 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:42:53.549 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=0.00 composite=0.00 cross_flag=False
+2026-11-19 07:42:53.550 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=0 risk=NORISK
+2026-11-19 07:44:02.472 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c93-9d7f5f5a5b93 service=auth subscriber_type=VISITOR
+2026-11-19 07:44:02.473 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c93-9d7f5f5a5b93
+2026-11-19 07:44:02.511 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rule_reasons.yaml
+2026-11-19 07:44:02.525 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\subscriber_type_modifiers_config.yaml
+2026-11-19 07:44:02.526 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c93-9d7f5f5a5b93
+2026-11-19 07:44:02.539 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c93-9d7f5f5a5b93 score=80 risk=CRITICAL
+2026-11-19 07:44:02.542 | INFO     | h11_impl.send:477 | 127.0.0.1:59226 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:44:02.552 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=30.00 effective=38.00
+2026-11-19 07:44:02.557 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=38.00 composite=11.40 cross_flag=False
+2026-11-19 07:44:02.559 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=80 risk=CRITICAL
+2026-11-19 07:45:43.032 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c94-9d7f5f5a5b93 service=auth subscriber_type=VISITOR
+2026-11-19 07:45:43.032 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c94-9d7f5f5a5b93
+2026-11-19 07:45:43.037 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 9f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:45:43.041 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:45:43.047 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:45:43.051 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:45:43.061 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c94-9d7f5f5a5b93
+2026-11-19 07:45:43.066 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c94-9d7f5f5a5b93 score=100 risk=CRITICAL
+2026-11-19 07:45:43.066 | INFO     | h11_impl.send:477 | 127.0.0.1:61142 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:45:43.068 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=60.00 effective=74.40
+2026-11-19 07:45:43.071 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=74.40 composite=30.30 cross_flag=False
+2026-11-19 07:45:43.073 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=100 risk=CRITICAL
+2026-11-19 07:46:28.111 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f5a5b93 service=auth subscriber_type=VISITOR
+2026-11-19 07:46:28.111 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f5a5b93
+2026-11-19 07:46:28.115 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 9f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:46:28.126 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=MEDIUM conf=0.63 multiplier=1.095
+2026-11-19 07:46:28.126 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f5a5b93
+2026-11-19 07:46:28.131 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c95-9d7f5f5a5b93 score=100 risk=CRITICAL
+2026-11-19 07:46:28.133 | INFO     | h11_impl.send:477 | 127.0.0.1:63294 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:46:28.135 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=90.00 effective=100.00
+2026-11-19 07:46:28.138 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=100.00 composite=51.21 cross_flag=False
+2026-11-19 07:46:28.140 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=100 risk=CRITICAL
+2026-11-19 07:47:34.076 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rate_limits.yaml
+2026-11-19 07:47:34.078 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f5f5a5b93 service=auth subscriber_type=VISITOR
+2026-11-19 07:47:34.079 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\idempotency_ttl_config.yaml
+2026-11-19 07:47:34.080 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f5f5a5b93
+2026-11-19 07:47:34.099 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rules\auth_rules.yaml
+2026-11-19 07:47:34.101 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 9f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:47:34.104 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\redis_ttl.yml
+2026-11-19 07:47:34.107 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\geo_policy.yaml
+2026-11-19 07:47:34.111 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\redis_ttl.yml
+2026-11-19 07:47:34.118 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\profile_amplifier.yaml
+2026-11-19 07:47:34.118 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=MEDIUM conf=0.70 multiplier=1.105
+2026-11-19 07:47:34.119 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f5f5a5b93
+2026-11-19 07:47:34.121 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\session_config.yaml
+2026-11-19 07:47:34.125 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f5f5a5b93 score=50 risk=MEDIUM
+2026-11-19 07:47:34.126 | INFO     | h11_impl.send:477 | 127.0.0.1:56589 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:47:34.132 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\service_weights.yaml
+2026-11-19 07:47:34.134 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=90.00 effective=100.00
+2026-11-19 07:47:34.136 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\cross_service_patterns.yaml
+2026-11-19 07:47:34.139 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=100.00 composite=65.85 cross_flag=False
+2026-11-19 07:47:34.141 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=50 risk=MEDIUM
+2026-11-19 07:48:25.521 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f6f5a5b93 service=auth subscriber_type=VISITOR
+2026-11-19 07:48:25.524 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f6f5a5b93
+2026-11-19 07:48:25.530 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 9f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:48:25.535 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:48:25.544 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=HIGH conf=0.75 multiplier=1.264
+2026-11-19 07:48:25.544 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f6f5a5b93
+2026-11-19 07:48:25.551 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f6f5a5b93 score=100 risk=CRITICAL
+2026-11-19 07:48:25.552 | INFO     | h11_impl.send:477 | 127.0.0.1:57801 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:48:25.554 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=100.00 effective=100.00
+2026-11-19 07:48:25.557 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=100.00 composite=76.09 cross_flag=False
+2026-11-19 07:48:25.558 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=100 risk=CRITICAL
+2026-11-19 07:49:08.406 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f6f5a5b93 service=auth subscriber_type=VISITOR
+2026-11-19 07:49:08.410 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rule_reasons.yaml
+2026-11-19 07:49:08.410 | WARNING  | fraud_service.handle_fraud_event:199 | [SERVICE] Duplicate event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f6f5a5b93, returning stored decision
+2026-11-19 07:49:08.411 | INFO     | h11_impl.send:477 | 127.0.0.1:59306 - "POST /v2/score HTTP/1.1" 409
+2026-11-19 07:49:19.275 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f7f5a5b93 service=auth subscriber_type=VISITOR
+2026-11-19 07:49:19.276 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f7f5a5b93
+2026-11-19 07:49:19.284 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 9f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:49:19.297 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\subscriber_type_modifiers_config.yaml
+2026-11-19 07:49:19.299 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=HIGH conf=0.80 multiplier=1.279
+2026-11-19 07:49:19.299 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f7f5a5b93
+2026-11-19 07:49:19.302 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f7f5a5b93 score=100 risk=CRITICAL
+2026-11-19 07:49:19.304 | INFO     | h11_impl.send:477 | 127.0.0.1:59312 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:49:19.306 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=100.00 effective=100.00
+2026-11-19 07:49:19.312 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=100.00 composite=83.26 cross_flag=False
+2026-11-19 07:49:19.314 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=100 risk=CRITICAL
+2026-11-19 07:51:55.597 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions/8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b93 HTTP/1.1" 200
+2026-11-19 07:51:55.735 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions/8f2b7c9e-9a4d-9e9b-8c95-9d7f5f4a5b93 HTTP/1.1" 200
+2026-11-19 07:53:48.877 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rate_limits.yaml
+2026-11-19 07:53:48.880 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f7f5a5b94 service=auth subscriber_type=VISITOR
+2026-11-19 07:53:48.882 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\idempotency_ttl_config.yaml
+2026-11-19 07:53:48.883 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f7f5a5b94
+2026-11-19 07:53:48.907 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rules\auth_rules.yaml
+2026-11-19 07:53:48.909 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 9f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:53:48.914 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:53:48.918 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\redis_ttl.yml
+2026-11-19 07:53:48.920 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\geo_policy.yaml
+2026-11-19 07:53:48.924 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:53:48.928 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\thresholds.yml
+2026-11-19 07:53:48.932 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\redis_ttl.yml
+2026-11-19 07:53:48.943 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\profile_amplifier.yaml
+2026-11-19 07:53:48.944 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=CRITICAL conf=0.83 multiplier=1.501
+2026-11-19 07:53:48.945 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f7f5a5b94
+2026-11-19 07:53:48.950 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\session_config.yaml
+2026-11-19 07:53:48.958 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f7f5a5b94 score=100 risk=CRITICAL
+2026-11-19 07:53:48.961 | INFO     | h11_impl.send:477 | 127.0.0.1:54973 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:53:48.968 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\service_weights.yaml
+2026-11-19 07:53:48.971 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=100.00 effective=100.00
+2026-11-19 07:53:48.977 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\cross_service_patterns.yaml
+2026-11-19 07:53:48.982 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=100.00 composite=88.28 cross_flag=False
+2026-11-19 07:53:48.986 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=100 risk=CRITICAL
+2026-11-19 07:54:08.942 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f7f5a5b94 service=auth subscriber_type=VISITOR
+2026-11-19 07:54:08.947 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\rule_reasons.yaml
+2026-11-19 07:54:08.947 | WARNING  | fraud_service.handle_fraud_event:199 | [SERVICE] Duplicate event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f7f5a5b94, returning stored decision
+2026-11-19 07:54:08.949 | INFO     | h11_impl.send:477 | 127.0.0.1:51758 - "POST /v2/score HTTP/1.1" 409
+2026-11-19 07:54:19.447 | INFO     | fraud_service.handle_fraud_event:188 | [SERVICE] Processing event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f7f5a5b97 service=auth subscriber_type=VISITOR
+2026-11-19 07:54:19.448 | INFO     | event_repo.insert_fraud_event:79 | Inserting fraud event event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f7f5a5b97
+2026-11-19 07:54:19.453 | INFO     | session_service.get_session_amplifier:78 | [SESSION] CRITICAL in session 9f4b7c9e-7a4d-4e9b-2c45-9d2f9f4a5b82 — amplifier=1.25
+2026-11-19 07:54:19.469 | INFO     | config_loader._reload:212 | [CONFIG] Loaded C:\Users\dtuse\Desktop\Fraud-Scoring-Engine-before-baseline-zscore-formula-change\Fraud-Scoring-Engine 2\Fraud-Scoring-Engine\app\config\subscriber_type_modifiers_config.yaml
+2026-11-19 07:54:19.471 | INFO     | profile_amplifier.get_profile_amplifier:27 | [PROFILE_AMP] band=CRITICAL conf=0.86 multiplier=1.519
+2026-11-19 07:54:19.471 | INFO     | decision_repo.insert_event_decision:76 | Inserting fraud decision event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f7f5a5b97
+2026-11-19 07:54:19.477 | INFO     | fraud_service.handle_fraud_event:374 | [SERVICE] Decision saved event_id=8f2b7c9e-9a4d-9e9b-8c96-9d7f7f5a5b97 score=100 risk=CRITICAL
+2026-11-19 07:54:19.478 | INFO     | h11_impl.send:477 | 127.0.0.1:51764 - "POST /v2/score HTTP/1.1" 200
+2026-11-19 07:54:19.484 | INFO     | profile_service.update_risk_profile:144 | [PROFILE] Escalation active subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH rolling=0.00 escalation=100.00 effective=100.00
+2026-11-19 07:54:19.488 | INFO     | profile_service.update_risk_profile:186 | [PROFILE] Updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=AUTH service_effective=100.00 composite=91.80 cross_flag=False
+2026-11-19 07:54:19.489 | INFO     | fraud_service._update_profile:127 | [SERVICE] Profile updated subscriber_id=9f5b7c4e-7a4d-4e9b-2c45-1d2f9f2a4b22 service=auth score=100 risk=CRITICAL
+2026-11-19 08:01:31.446 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/subscribers HTTP/1.1" 200
+2026-11-19 08:01:31.449 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "OPTIONS /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 08:01:31.509 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/subscribers HTTP/1.1" 200
+2026-11-19 08:01:31.512 | INFO     | h11_impl.send:477 | 183.82.123.27:0 - "GET /fraud/transactions?page=1&limit=10&status=SCORED HTTP/1.1" 200
+2026-11-19 08:50:54.563 | INFO     | server._serve:103 | Started server process [26684]
+2026-11-19 08:50:54.591 | INFO     | on.startup:48 | Waiting for application startup.
+2026-11-19 08:50:55.168 | INFO     | db_pool.__init__:134 | [DB_POOL] created min=5 max=50 wait=5.0s validate_after=30s connect_timeout=5s
+2026-11-19 08:50:55.170 | INFO     | db_pool.warm_up_pool:301 | [DB_POOL] ready min=5 max=50 | Postgres max_connections=100 reserved=3 | budget=87 => about 1 worker process(es) fit at DB_POOL_MAX=50
+2026-11-19 08:50:55.756 | INFO     | geo_features.warm_up_geocoder:77 | [GEO] reverse geocoder loaded
+2026-11-19 08:50:55.756 | INFO     | email_dispatcher.email_retry_loop:218 | [EMAIL] retry loop started interval=60s max_attempts=5 stale_after=60s batch=50
+2026-11-19 08:50:55.757 | INFO     | on.startup:62 | Application startup complete.
+2026-11-19 08:50:55.758 | ERROR    | server.startup:190 | [Errno 10048] error while attempting to bind on address ('0.0.0.0', 8080): [winerror 10048] only one usage of each socket address (protocol/network address/port) is normally permitted
+2026-11-19 08:50:55.758 | INFO     | on.shutdown:67 | Waiting for application shutdown.
+2026-11-19 08:50:55.766 | INFO     | email_dispatcher.email_retry_loop:232 | [EMAIL] retry loop stopped
+2026-11-19 08:50:55.766 | INFO     | fraud_service.shutdown_async_executor:62 | [SERVICE] Draining async executor before shutdown...
+2026-11-19 08:50:55.767 | INFO     | fraud_service.shutdown_async_executor:64 | [SERVICE] Async executor drained
+2026-11-19 08:50:55.767 | INFO     | db_pool.close_pool:351 | [DB_POOL] pool closed cleanly on shutdown
+2026-11-19 08:50:55.768 | INFO     | on.shutdown:76 | Application shutdown complete.
+2026-11-19 09:49:21.317 | INFO     | portal_auth_api.login:593 | [AUTH] Login success username=superadmin role=SUPERADMIN
+2026-11-19 09:49:21.319 | INFO     | h11_impl.send:477 | 127.0.0.1:60281 - "POST /auth/login HTTP/1.1" 200
+2026-11-19 10:02:59.542 | INFO     | h11_impl.send:477 | 127.0.0.1:52180 - "GET /fraud/transactions?page=1&limit=20&status=SCORED&risk_level= HTTP/1.1" 401
+2026-11-19 10:03:43.738 | INFO     | portal_auth_api.login:593 | [AUTH] Login success username=superadmin role=SUPERADMIN
+2026-11-19 10:03:43.739 | INFO     | h11_impl.send:477 | 127.0.0.1:52442 - "POST /auth/login HTTP/1.1" 200
+2026-11-19 10:04:08.403 | INFO     | h11_impl.send:477 | 127.0.0.1:57227 - "GET /fraud/transactions?page=1&limit=20&status=SCORED&risk_level= HTTP/1.1" 200
+2026-11-19 10:04:19.102 | INFO     | h11_impl.send:477 | 127.0.0.1:57234 - "GET /fraud/transactions?page=1&limit=20&status=SCORED&risk_level= HTTP/1.1" 200
+2026-11-19 10:04:21.120 | INFO     | server.shutdown:282 | Shutting down
+2026-11-19 10:04:21.230 | INFO     | on.shutdown:67 | Waiting for application shutdown.
+2026-11-19 10:04:21.235 | INFO     | email_dispatcher.email_retry_loop:232 | [EMAIL] retry loop stopped
+2026-11-19 10:04:21.236 | INFO     | fraud_service.shutdown_async_executor:62 | [SERVICE] Draining async executor before shutdown...
+2026-11-19 10:04:21.238 | INFO     | fraud_service.shutdown_async_executor:64 | [SERVICE] Async executor drained
+2026-11-19 10:04:21.241 | INFO     | db_pool.close_pool:351 | [DB_POOL] pool closed cleanly on shutdown
+2026-11-19 10:04:21.255 | INFO     | on.shutdown:76 | Application shutdown complete.
+2026-11-19 10:04:21.257 | INFO     | server._serve:113 | Finished server process [27916]
+2026-11-19 10:04:27.390 | INFO     | server._serve:103 | Started server process [28180]
+2026-11-19 10:04:27.412 | INFO     | on.startup:48 | Waiting for application startup.
+2026-11-19 10:04:27.738 | INFO     | db_pool.__init__:134 | [DB_POOL] created min=5 max=50 wait=5.0s validate_after=30s connect_timeout=5s
+2026-11-19 10:04:27.740 | INFO     | db_pool.warm_up_pool:301 | [DB_POOL] ready min=5 max=50 | Postgres max_connections=100 reserved=3 | budget=87 => about 1 worker process(es) fit at DB_POOL_MAX=50
+2026-11-19 10:04:28.424 | INFO     | geo_features.warm_up_geocoder:77 | [GEO] reverse geocoder loaded
+2026-11-19 10:04:28.425 | INFO     | email_dispatcher.email_retry_loop:218 | [EMAIL] retry loop started interval=60s max_attempts=5 stale_after=60s batch=50
+2026-11-19 10:04:28.426 | INFO     | on.startup:62 | Application startup complete.
+2026-11-19 10:04:28.426 | INFO     | server._log_started_message:234 | Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)
+2026-11-19 10:04:29.462 | INFO     | h11_impl.send:477 | 127.0.0.1:57248 - "GET /fraud/transactions?page=1&limit=20&status=SCORED&risk_level= HTTP/1.1" 200
+2026-11-19 10:04:45.440 | INFO     | server.shutdown:282 | Shutting down
+2026-11-19 10:04:45.550 | INFO     | on.shutdown:67 | Waiting for application shutdown.
+2026-11-19 10:04:45.550 | INFO     | email_dispatcher.email_retry_loop:232 | [EMAIL] retry loop stopped
+2026-11-19 10:04:45.550 | INFO     | fraud_service.shutdown_async_executor:62 | [SERVICE] Draining async executor before shutdown...
+2026-11-19 10:04:45.550 | INFO     | fraud_service.shutdown_async_executor:64 | [SERVICE] Async executor drained
+2026-11-19 10:04:45.551 | INFO     | db_pool.close_pool:351 | [DB_POOL] pool closed cleanly on shutdown
+2026-11-19 10:04:45.551 | INFO     | on.shutdown:76 | Application shutdown complete.
+2026-11-19 10:04:45.552 | INFO     | server._serve:113 | Finished server process [28180]

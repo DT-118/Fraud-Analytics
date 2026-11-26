@@ -17,26 +17,29 @@ from fastapi.exception_handlers import (
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from features.geo_features import warm_up_geocoder
 from starlette.exceptions import HTTPException as StarletteHTTPException
 import time
-from core.idempotency import release_idempotency
 from core.auth import require_api_key
 from core.context import Context
 from core.errors import ErrorCode
 from core.logger import logger
 from core.rate_limiter import check_rate_limit, check_service_rate_limit
-from core.responses import error_response, success_response
-from service.fraud_service import handle_fraud_event, shutdown_async_executor, run_post_commit_tasks
+from core.responses import camelize, error_response, success_response
+from service.fraud_service import handle_fraud_event, shutdown_async_executor
 from service.ip_reputation import seed_ip_blocklist_from_db
-from storage.db import get_db_connection, release_db_connection, close_pool
+from storage.db import get_db_connection, release_db_connection, close_pool, warm_up_pool
 from storage.redis_client import redis_client
-
+from storage.portal_auth_repo import delete_expired_tokens
+import asyncio
+from service.email_dispatcher import EMAIL_SWEEP_ENABLED, email_retry_loop
 
 from admin_api import router as admin_router
 from dashboard_api import router as fraud_router
 from profile_api import router as profile_router
 from portal_auth_api import router as auth_router
 from action_storing_api import router as action_router
+from user_management_api import router as user_router
 
 
 _raw_cors = os.environ.get("CORS_ALLOWED_ORIGINS", "")
@@ -52,10 +55,11 @@ _ENVELOPE_PREFIXES = ("/fraud-analytics-backend/", "/fraud/", "/v2/")
 # HTTP statuses that keep their own status and get their own error code.
 _HTTP_TO_ERROR_CODE = {
     401: ErrorCode.UNAUTHORIZED,
+    403: ErrorCode.FORBIDDEN,
     404: ErrorCode.NOT_FOUND,
+    409: ErrorCode.CONFLICT,
     429: ErrorCode.RATE_LIMITED,
 }
-
 # HTTP status for handled RuntimeErrors raised inside /score.
 _ERROR_HTTP_STATUS = {
     ErrorCode.INVALID_REQUEST:   400,
@@ -63,7 +67,6 @@ _ERROR_HTTP_STATUS = {
     ErrorCode.RULE_ENGINE_ERROR: 500,
     ErrorCode.DATABASE_ERROR:    503,
     ErrorCode.REDIS_ERROR:       503,
-    ErrorCode.KAFKA_ERROR:       503,
 }
 
 
@@ -73,20 +76,35 @@ async def lifespan(app: FastAPI):
     # than to serve 500s to every caller and confuse monitoring.
     if not os.environ.get("FRAUD_API_KEY"):
         raise RuntimeError("FRAUD_API_KEY env var is required — refusing to start")
-    if not os.environ.get("FRAUD_ADMIN_KEY"):
-        raise RuntimeError("FRAUD_ADMIN_KEY env var is required — refusing to start")
-    if not os.environ.get("JWT_SECRET"):
-        raise RuntimeError("JWT_SECRET env var is required — refusing to start")
+    if len(os.environ["JWT_SECRET"]) < 32:
+        raise RuntimeError("JWT_SECRET must be at least 32 characters — refusing to start")
     if not _ALLOWED_ORIGINS:
         raise RuntimeError("CORS_ALLOWED_ORIGINS env var is required — refusing to start")
 
+    warm_up_pool()
     db = get_db_connection()
     try:
         seed_ip_blocklist_from_db(db)
+        try:
+            delete_expired_tokens(db)
+            db.commit()
+        except Exception:
+            db.rollback()
+            logger.warning("[STARTUP] expired reset-token purge failed", exc_info=True)
     finally:
         release_db_connection(db)
 
+    warm_up_geocoder()
+    email_stop = asyncio.Event()
+    email_task = (
+        asyncio.create_task(email_retry_loop(email_stop)) if EMAIL_SWEEP_ENABLED else None
+    )
+
     yield
+
+    if email_task is not None:
+        email_stop.set()
+        await email_task          # lets an in-flight sweep finish before the pool closes
 
     shutdown_async_executor()
     close_pool()
@@ -109,6 +127,12 @@ def _error_entry(e: dict) -> dict:
         "field": ".".join(str(p) for p in e["loc"] if p != "body") or "body",
         "message": e["msg"],
     }
+
+def require_redis() -> None:
+    # Fast 503 before anything is saved when the Redis breaker is open.
+    # The caller can retry the same eventId once Redis is back.
+    if redis_client.circuit_open:
+        raise RuntimeError(ErrorCode.REDIS_ERROR)
 
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request: Request, exc: RequestValidationError):
@@ -136,7 +160,7 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     elif exc.status_code >= 500:
         status_code, code = exc.status_code, ErrorCode.INTERNAL_ERROR
     else:
-        # Any other 4xx (400, 405, 409, 422, ...) is reported as FE-400 with
+        # Any other 4xx (400, 405, 422, ...) is reported as FE-400 with
         # HTTP 400 so the status and the code always agree.
         status_code, code = 400, ErrorCode.INVALID_REQUEST
 
@@ -166,13 +190,27 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
         return JSONResponse(status_code=500, content=error_response(ErrorCode.INTERNAL_ERROR))
     return JSONResponse(status_code=500, content={"detail": "Internal Server Error"})
 
+@app.exception_handler(RuntimeError)
+async def runtime_error_handler(request: Request, exc: RuntimeError):
+    code = exc.args[0] if exc.args else None
+    if code in (ErrorCode.DATABASE_ERROR, ErrorCode.REDIS_ERROR):
+        if _uses_envelope(request.url.path):
+            return JSONResponse(status_code=503, content=error_response(code))
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Service temporarily unavailable"},
+        )
+    return await unhandled_exception_handler(request, exc)
+
 
 # app.add_middleware(
 #     CORSMiddleware,
 #     allow_origins=_ALLOWED_ORIGINS,
-#     allow_credentials=True,
+#     allow_credentials=False,          # JWT goes in the Authorization header, no cookies
 #     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-#     allow_headers=["X-API-Key", "Authorization", "Content-Type"],
+#     allow_headers=["Authorization", "Content-Type", "X-API-Key"],
+#     expose_headers=["Retry-After"],   # lets the frontend read the 429 wait time
+#     max_age=600,                      # browsers cache the preflight for 10 min
 # )
 
 app.add_middleware(
@@ -188,6 +226,7 @@ app.include_router(fraud_router)
 app.include_router(profile_router)
 app.include_router(auth_router)
 app.include_router(action_router)
+app.include_router(user_router)
 
 @app.get("/health")
 def health():
@@ -206,7 +245,8 @@ def health_deep():
     try:
         redis_client.ping()
     except Exception as exc:
-        issues.append(f"redis: {exc}")
+        logger.warning("[HEALTH] redis check failed: %s", exc)
+        issues.append("redis unavailable")
 
     # Database
     db = None
@@ -215,7 +255,8 @@ def health_deep():
         with db.cursor() as cur:
             cur.execute("SELECT 1")
     except Exception as exc:
-        issues.append(f"database: {exc}")
+        logger.warning("[HEALTH] database check failed: %s", exc)
+        issues.append("database unavailable")
     finally:
         if db:
             release_db_connection(db)
@@ -223,61 +264,40 @@ def health_deep():
     if issues:
         return JSONResponse(
             status_code=503,
-            content={"status": "unhealthy", "issues": issues},
+            content={"status": "unhealthy", "redis_circuit_open": redis_client.circuit_open, "issues": issues},
         )
-    return {"status": "ok"}
+    return {"status": "ok", "redis_circuit_open": redis_client.circuit_open}
 
 
 @app.post(
-    "/fraud-analytics-backend/v2/score",
-    dependencies=[Depends(require_api_key), Depends(check_rate_limit)],
+    "/v2/score",
+    dependencies=[Depends(require_api_key), Depends(require_redis), Depends(check_rate_limit)],
 )
 def score_event(request_context: Context, request: Request):
     """
     HTTP endpoint to score a fraud-related event.
+    handle_fraud_event saves the event first and commits for itself. If scoring
+    fails it marks the event FAILED with a reason before the error reaches here.
     """
     check_service_rate_limit(
-        request.headers.get("X-API-Key", "anon"),
-        request_context.action_taxonomy,
+        request.headers.get("X-API-Key", "anon"), request_context.service
     )
     db_connection = get_db_connection()
-    post_commit_tasks: list = []
-    fraud_decision = None
-
-    def _release_claim():
-        # handle_fraud_event releases on its own failures; this covers a failed COMMIT.
-        if fraud_decision is not None and not fraud_decision.get("duplicate"):
-            release_idempotency(request_context.event_id)
-
     try:
         start_time = time.perf_counter()
-        fraud_decision = handle_fraud_event(
-            request_context,
-            db_connection=db_connection,
-            source="API",
-            config_version=_CONFIG_VERSION,
-            post_commit_tasks=post_commit_tasks,
+        event_decision = handle_fraud_event(
+            request_context, db_connection=db_connection, config_version=_CONFIG_VERSION
         )
-
-        # Duplicate: either caught by Redis (minimal body) or found already
-        # stored in the DB after the Redis key expired (full stored decision).
-        if fraud_decision.get("duplicate"):
-            db_connection.rollback()
+        if event_decision.get("duplicate"):
             return JSONResponse(
                 status_code=409,
-                content=error_response(ErrorCode.DUPLICATE_EVENT, fraud_decision),
+                content=error_response(ErrorCode.DUPLICATE_EVENT, camelize(event_decision)),
             )
-
-        elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
-        fraud_decision["processing_time_ms"] = elapsed_ms
-
-        db_connection.commit()
-        run_post_commit_tasks(post_commit_tasks)   # only after a successful commit
-        return success_response(fraud_decision)
+        event_decision["processing_time_ms"] = round((time.perf_counter() - start_time) * 1000, 2)
+        return success_response(camelize(event_decision))
 
     except RuntimeError as exc:
         db_connection.rollback()
-        _release_claim()
         try:
             error_code = ErrorCode(exc.args[0] if exc.args else "")
         except ValueError:
@@ -287,14 +307,14 @@ def score_event(request_context: Context, request: Request):
                 content=error_response(ErrorCode.INTERNAL_ERROR),
             )
         logger.error(f"{error_code}: API request failed")
+        status_code = _ERROR_HTTP_STATUS.get(error_code, 500)
         return JSONResponse(
-            status_code=_ERROR_HTTP_STATUS.get(error_code, 500),
+            status_code=status_code,
             content=error_response(error_code),
         )
 
     except Exception:
         db_connection.rollback()
-        _release_claim()
         logger.exception(f"{ErrorCode.INTERNAL_ERROR}: API failure")
         return JSONResponse(
             status_code=500,

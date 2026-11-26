@@ -12,3 +12,15 @@ __pycache__/
 # OS junk
 .DS_Store
 Thumbs.db
+
+# tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# build output
+build/
+dist/
+*.egg-info/

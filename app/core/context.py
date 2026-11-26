@@ -1,8 +1,8 @@
 """
 Canonical fraud-event context and payload validation.
 
-Context is the validated event boundary shared by API ingestion, Kafka
-consumers, feature extraction, rule evaluation, and persistence.
+Context is the validated event boundary shared by API ingestion,
+feature extraction, rule evaluation, and persistence.
 
 Configuration:
     Validation limits are read from environment variables at process startup.
@@ -11,22 +11,23 @@ Configuration:
 """
 
 from __future__ import annotations
-import ipaddress
+from core.ids import normalize_event_id, normalize_uuid
+from core.ip import normalize_ip
 import os
-import re
 from datetime import datetime, timedelta, timezone
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic.alias_generators import to_camel
 from core.constants import (
-    ACTOR_TYPE_TO_ROLE, VALID_ACTOR_TYPES, VALID_ENVIRONMENTS,
-    VALID_ROLES, VALID_SUB_METHODS, VALID_TAXONOMIES,
+    VALID_ACTOR_TYPES, VALID_ENVIRONMENTS,
+    VALID_SUB_METHODS, VALID_TAXONOMIES,
 )
-from core.ids import normalize_event_id
-
-
+_CAMEL = dict(alias_generator=to_camel, populate_by_name=True)
+# Old public field names, kept in validation messages so error text does not change.
+_LEGACY_FIELD_NAMES = {"subscriber_id": "subject_id"}
 # ---------------------------------------------------------------------------
 # Validation limits
 # ---------------------------------------------------------------------------
-# These protect the API/Kafka boundary from malformed or unexpectedly large
+# These protect the API boundary from malformed or unexpectedly large
 # identifiers. They are environment-configurable because deployments may have
 # different database/schema constraints.
 def _get_positive_int_env(name: str, default: int) -> int:
@@ -62,27 +63,22 @@ _MAX_AGE_SECONDS = _get_positive_int_env(
     3600,
 )
 
-_SUBJECT_ID_MAX_LEN = _get_positive_int_env(
-    "SUBJECT_ID_MAX_LEN",
-    128,
+_EXCEPTION_CODE_MAX_LEN = _get_positive_int_env(
+    "EXCEPTION_CODE_MAX_LEN",
+    64,
 )
-
-_SESSION_ID_MAX_LEN = _get_positive_int_env(
-    "SESSION_ID_MAX_LEN",
-    128,
-)
-
-_EMIRATES_ID_HASH_RE = re.compile(r"^[0-9a-f]{64}$")
-
 
 class SecurityPayload(BaseModel):
     """Security and device attributes used by fraud features."""
 
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="ignore", **_CAMEL)
 
     src_ip: str
-    device_id: str 
+    device_id: str | None = None
     geo_loc: str | None = None
+    latitude: float | None = Field(default=None, ge=-90.0, le=90.0, allow_inf_nan=False)
+    longitude: float | None = Field(default=None, ge=-180.0, le=180.0, allow_inf_nan=False)
+    geo_source: str | None = None         # set by us: PROVIDED | REVERSE_GEOCODED
     timezone: str | None = None
     user_agent: str | None = None
     browser_name: str | None = None
@@ -96,18 +92,29 @@ class SecurityPayload(BaseModel):
     def validate_src_ip(cls, value: str) -> str:
         """Require a syntactically valid IPv4 or IPv6 address."""
         try:
-            ipaddress.ip_address(value)
+            return normalize_ip(value)
         except ValueError as exc:
-            raise ValueError(
-                f"src_ip must be a valid IP address, got: {value!r}"
-            ) from exc
-        return value
+            raise ValueError(f"src_ip must be a valid IP address, got: {value!r}") from exc
 
+    @field_validator("geo_loc")
+    @classmethod
+    def normalize_geo_loc(cls, value: str | None) -> str | None:
+        """Blank counts as 'not sent', so lat/long can be used instead."""
+        if value is None:
+            return None
+        return value.strip() or None
+
+    @model_validator(mode="after")
+    def check_lat_lon_pair(self):
+        # `is None` because 0.0 is a valid coordinate
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("latitude and longitude must be sent together")
+        return self
 
 class BiometricPayload(BaseModel):
     """Optional biometric verification and liveness attributes."""
 
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="ignore", **_CAMEL)
 
     modality: str | None = None  # FACE | FINGER | IRIS
     match_score: float | None = None  # 0.0–1.0
@@ -127,25 +134,16 @@ class BiometricPayload(BaseModel):
 class DocumentPayload(BaseModel):
     """Optional document verification attributes used during login."""
 
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="ignore", **_CAMEL)
 
     doc_type: str | None = None  # PASSPORT | ID | DL
-    document_udb_matched: bool = False
-
-
-class ConsentPayload(BaseModel):
-    """Consent operation details."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    consent_id: str
-    operation: str  # grant | use | revoke
+    document_udb_matched: bool | None = None
 
 
 class WalletPayload(BaseModel):
     """Wallet operation details."""
 
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="ignore", **_CAMEL)
 
     wallet_id: str
     credential_id: str
@@ -161,7 +159,7 @@ class Context(BaseModel):
     explicitly validated at the event boundary.
     """
 
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="ignore", **_CAMEL)
 
     # -----------------------------------------------------------------------
     # Identifiers
@@ -169,32 +167,40 @@ class Context(BaseModel):
     correlation_id: str
     transaction_id: str
     event_id: str
-    subject_id: str
+    subscriber_id: str = Field(
+        alias="subjectId",
+        validation_alias=AliasChoices("subjectId", "subject_id"),
+    )
     session_id: str 
     request_id: str | None = None
 
     # -----------------------------------------------------------------------
-    # Identity
+    # Identity: exception_code is a legacy field that is still used in the 
+    # scoring engine and persisted to the DB
     # -----------------------------------------------------------------------
-    emirates_id_hash: str | None = None
-    role: str | None = None
     exception_code: str | None = None
 
     # -----------------------------------------------------------------------
     # Actor
     # -----------------------------------------------------------------------
     actor_type: str
-    actor_id: str | None = None
 
     # -----------------------------------------------------------------------
     # Action
     # -----------------------------------------------------------------------
-    action_taxonomy: str
-    action_taxonomy_sub_method: str | None = None   # e.g. pin, wallet (auth only)
+    service: str = Field(
+        alias="actionTaxonomy",
+        validation_alias=AliasChoices("actionTaxonomy", "action_taxonomy"),
+    )
+    service_sub_method: str | None = Field(
+        default=None,
+        alias="actionTaxonomySubMethod",
+        validation_alias=AliasChoices("actionTaxonomySubMethod", "action_taxonomy_sub_method"),
+    )   # e.g. pin, wallet (auth only)
     event_time: datetime
     environment: str
     # Caller asserts biometric authentication was used for this event.
-    # Not taxonomy-restricted — AUTH, WALLET, and CONSENT can all send it.
+    # Not taxonomy-restricted — AUTH, WALLET can all send it.
     biometric_method: bool = False
 
     # -----------------------------------------------------------------------
@@ -203,7 +209,6 @@ class Context(BaseModel):
     security_payload: SecurityPayload
     biometric_payload: BiometricPayload | None = None
     document_payload: DocumentPayload | None = None
-    consent_payload: ConsentPayload | None = None
     wallet_payload: WalletPayload | None = None
 
     # -----------------------------------------------------------------------
@@ -220,39 +225,22 @@ class Context(BaseModel):
         """
         return normalize_event_id(value)
 
-    @field_validator("session_id")
+    @field_validator("subscriber_id", "session_id", "correlation_id", "transaction_id")
     @classmethod
-    def validate_session_id(cls, value: str | None) -> str | None:
-        """Keep session_id within the configured database-backed limit."""
-        if value is not None and len(value) > _SESSION_ID_MAX_LEN:
-            raise ValueError(
-                f"session_id must not exceed {_SESSION_ID_MAX_LEN} characters"
-            )
-        return value
+    def validate_required_uuids(cls, value: str, info) -> str:
+        name = _LEGACY_FIELD_NAMES.get(info.field_name, info.field_name)
+        return normalize_uuid(value, name)
 
-    @field_validator("subject_id")
+    @field_validator("request_id")
     @classmethod
-    def validate_subject_id(cls, value: str) -> str:
-        """Reject empty, oversized, and control-character subject IDs."""
-        if not value or not value.strip():
-            raise ValueError("subject_id must not be empty")
-        if len(value) > _SUBJECT_ID_MAX_LEN:
-            raise ValueError(
-                f"subject_id must not exceed {_SUBJECT_ID_MAX_LEN} characters"
-            )
-        if any(character in value for character in ("\n", "\r", "\x00")):
-            raise ValueError("subject_id must not contain control characters")
-        return value
+    def validate_request_id(cls, value: str | None) -> str | None:
+        return None if value is None else normalize_uuid(value, "request_id")
 
-    @field_validator("role")
+    @field_validator("exception_code")
     @classmethod
-    def validate_role(cls, value: str | None) -> str | None:
-        """Require roles to use the canonical role vocabulary (case-insensitive)."""
-        if value is None:
-            return None
-        value = value.strip().upper()
-        if value not in VALID_ROLES:
-            raise ValueError(f"role must be one of {sorted(VALID_ROLES)}")
+    def validate_exception_code(cls, value: str | None) -> str | None:
+        if value is not None and len(value) > _EXCEPTION_CODE_MAX_LEN:
+            raise ValueError(f"must not exceed {_EXCEPTION_CODE_MAX_LEN} characters")
         return value
 
     @field_validator("actor_type")
@@ -266,7 +254,12 @@ class Context(BaseModel):
             )
         return value
 
-    @field_validator("action_taxonomy")
+    @property
+    def subscriber_type(self) -> str:
+        """Stored/scored type: the validated actor_type, upper-cased."""
+        return self.actor_type.upper()
+
+    @field_validator("service")
     @classmethod
     def validate_taxonomy(cls, value: str) -> str:
         """Require the canonical incoming service taxonomy."""
@@ -276,7 +269,7 @@ class Context(BaseModel):
             )
         return value
 
-    @field_validator("action_taxonomy_sub_method")
+    @field_validator("service_sub_method")
     @classmethod
     def normalize_sub_method(cls, value: str | None) -> str | None:
         if value is None:
@@ -286,14 +279,14 @@ class Context(BaseModel):
 
     @model_validator(mode="after")
     def validate_sub_method(self):
-        method = self.action_taxonomy_sub_method
+        method = self.service_sub_method
         if method is None:
             return self
-        allowed = VALID_SUB_METHODS.get(self.action_taxonomy)
+        allowed = VALID_SUB_METHODS.get(self.service)
         if allowed is None:
             raise ValueError(
                 f"action_taxonomy_sub_method is not supported for "
-                f"action_taxonomy {self.action_taxonomy!r}"
+                f"action_taxonomy {self.service!r}"
             )
         if method not in allowed:
             raise ValueError(
@@ -341,36 +334,3 @@ class Context(BaseModel):
             )
 
         return value_utc
-
-    @field_validator("emirates_id_hash")
-    @classmethod
-    def validate_emirates_id_hash(
-        cls,
-        value: str | None,
-    ) -> str | None:
-        """Require a lowercase SHA-256 hexadecimal digest when supplied."""
-        if value is not None and not _EMIRATES_ID_HASH_RE.fullmatch(value):
-            raise ValueError(
-                "emirates_id_hash must be a lowercase 64-character "
-                "hexadecimal SHA-256 digest"
-            )
-        return value
-
-    @property
-    def effective_role(self) -> str | None:
-        """
-        Role used for role modifiers, whichever field the caller filled in.
-
-        - only one of role / actor_type gives a role  -> that one
-        - both agree                                  -> that one
-        - they disagree                               -> the more specific one.
-          CITIZEN is the "no dampening" default, so if one side says CITIZEN
-          and the other says something else (e.g. VISITOR), the non-CITIZEN
-          value wins. If both are non-CITIZEN and differ, `role` wins.
-        """
-        from_role = self.role
-        from_actor = ACTOR_TYPE_TO_ROLE.get(self.actor_type)
-
-        if from_role and from_actor and from_role != from_actor:
-            return from_actor if from_role == "CITIZEN" else from_role
-        return from_role or from_actor

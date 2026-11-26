@@ -1,200 +1,242 @@
 """
 fraud_service.py
 Service layer responsible for executing end-to-end fraud processing.
+
+Event status (subscriber_events.status):
+    IN_PROGRESS  saved, still being processed
+    SCORED       decision saved; profile_update_status and baseline_update_status track the background updates
+    FAILED       something failed; event_failure_reason says what
 """
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
-from pathlib import Path
-from core.constants import TAXONOMY_TO_SERVICE
+import time
+from core.constants import (
+    TAXONOMY_TO_SERVICE,
+    BASELINE_RULE_ID,
+    SHADOW_BASELINE_SCORING,
+    SHADOW_PROFILE_AMPLIFIER,
+    EVENT_STATUS_FAILED,
+    EVENT_STATUS_SCORED,
+    REASON_DATABASE,
+    REASON_DECISION,
+    REASON_REDIS,
+    REASON_RULES,
+    REASON_UNEXPECTED,
+    STEP_DONE,
+    STEP_FAILED,
+)
 from core.context import Context
 from core.errors import ErrorCode
 from core.idempotency import is_duplicate, release_idempotency
 from core.logger import logger
 from features.auth_features import build_auth_features
 from features.baseline_features import build_baseline_features
-from features.consent_features import build_consent_features
 from features.device_features import build_device_shared_features, build_device_switch_features, build_device_switch_velocity_feature
 from features.login_features import build_login_features
-from features.geo_features import build_geo_features
+from features.geo_features import build_geo_features, resolve_geo_loc
 from features.biometric_features import build_biometric_features
 from features.wallet_features import build_wallet_features
 from features.ip_features import build_ip_reputation_features
 from features.odd_hour_activity_feature import build_odd_hours_feature
-from rules.engine import apply_chains, load_rules, run_rules, fetch_rule_overrides
+from rules.engine import SERVICE_RULE_PATHS, apply_chains, run_rules, fetch_rule_overrides, load_rules
 from storage.baseline_repo import fetch_baselines, fetch_service_tolerance, upsert_baselines_for_event
-from scoring.engine import apply_session_amplifier, compute_event_score, classify_risk, load_scores
+from scoring.engine import apply_session_amplifier, compute_event_score, classify_risk, get_effective_risk_bands
 from scoring.profile_amplifier import get_profile_amplifier
 from service.profile_service import update_risk_profile
 from service.session_service import get_session_amplifier, persist_session_summary, update_session_state
 from storage.db import get_db_connection, release_db_connection
-from storage.decision_repo import fetch_decision_for_event, insert_fraud_decision
-from storage.event_repo import insert_fraud_event
+from storage.decision_repo import fetch_decision_for_event, insert_event_decision
+from storage.event_repo import get_event_status, insert_fraud_event, mark_event_status, mark_step_status
 from storage.profile_repo import fetch_identity_profile
-
+from storage.redis_client import redis_client
 from service.liveness_suggestion import get_active_liveness_suggestion
 
-_APP_DIR = Path(__file__).parent.parent
-
-# Bounded pool for fire-and-forget profile/baseline updates.
+# Bounded pool for the background profile/baseline job.
 _async_executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="fraud-async")
-
-AUTH_RULES_PATH    = str(_APP_DIR / "config/rules/auth_rules.yaml")
-LOGIN_RULES_PATH   = str(_APP_DIR / "config/rules/login_rules.yaml")
-CONSENT_RULES_PATH = str(_APP_DIR / "config/rules/consent_rules.yaml")
-WALLET_RULES_PATH  = str(_APP_DIR / "config/rules/wallet_rules.yaml")
-SCORES_CONFIG_PATH = str(_APP_DIR / "scoring/scores.yaml")
-
 
 def shutdown_async_executor(wait: bool = True) -> None:
     """
-    Drain the fire-and-forget profile/baseline update pool.
-
-    MUST be called from api.py's lifespan shutdown phase BEFORE
-    storage.db.close_pool(). Each background task (_update_profile_async /
-    _update_baseline_async) borrows its own DB connection via
-    get_db_connection() independently of the request that submitted it.
-    Closing the connection pool while one of those tasks is still mid-write
-    yanks a live connection out from under it — closeall() closes checked-out
-    connections too, not just idle ones — which can drop the write and
-    surface as a raw psycopg2 error in a background thread.
-
-    wait=True (default) blocks until every currently running/queued task
-    completes, and causes any further .submit() call to raise RuntimeError
-    — which is intentional: nothing should be enqueuing new async DB work
-    once shutdown has started.
+    Drain the background job pool. Call from api.py's lifespan shutdown
+    BEFORE storage.db.close_pool().
     """
     logger.info("[SERVICE] Draining async executor before shutdown...")
     _async_executor.shutdown(wait=wait)
     logger.info("[SERVICE] Async executor drained")
 
+# ---------------------------------------------------------------------------
+# Status helpers
+# ---------------------------------------------------------------------------
 
-def _update_profile_async(
-    subject_id: str,
-    action_taxonomy: str,
-    final_score: int,
-    event_id: str,
-    event_time: datetime,
-    risk_level: str,
-) -> None:
+def _failure_reason(exc: Exception, step: str) -> str:
+    """Map an error to one of the short, user-friendly reasons."""
+    code = exc.args[0] if isinstance(exc, RuntimeError) and exc.args else None
+    if code == ErrorCode.REDIS_ERROR:
+        return REASON_REDIS
+    if code == ErrorCode.RULE_ENGINE_ERROR:
+        return REASON_RULES
+    if code == ErrorCode.DATABASE_ERROR:
+        return REASON_DECISION if step == "decision" else REASON_DATABASE
+    return REASON_UNEXPECTED
+
+
+def _mark_failed(db_connection, event_id: str, reason: str) -> None:
+    """Mark the event FAILED. If this write fails, the event just stays IN_PROGRESS."""
+    try:
+        db_connection.rollback()
+        mark_event_status(db_connection, event_id, EVENT_STATUS_FAILED, reason)
+        db_connection.commit()
+    except Exception:
+        logger.warning("[SERVICE] Could not mark event_id=%s FAILED; it stays IN_PROGRESS", event_id)
+
+# ---------------------------------------------------------------------------
+# Background job: profile update, then baseline update.
+# Success sets DONE in the same transaction as the update.
+# Failure sets FAILED on its own connection. If even that fails, the step
+# stays IN_PROGRESS. A failure here does not change the event status.
+# ---------------------------------------------------------------------------
+
+def _mark_step_failed(event_id: str, column: str) -> None:
+    """Write FAILED for one step. Never raises."""
     db = None
     try:
         db = get_db_connection()
-        update_risk_profile(
-            db,
-            subject_id=subject_id,
-            action_taxonomy=action_taxonomy,
-            final_score=final_score,
-            event_id=event_id,
-            event_time=event_time,
-            risk_level=risk_level,
-        )
+        mark_step_status(db, event_id, column, STEP_FAILED)
         db.commit()
-        logger.info(
-            "[SERVICE] Profile updated subject_id=%s taxonomy=%s score=%d risk=%s",
-            subject_id, action_taxonomy, final_score, risk_level,
-        )
-    except Exception as exc:
+    except Exception:
         if db:
             db.rollback()
-        logger.warning(
-            "[SERVICE] Async profile update failed subject_id=%s: %s", subject_id, exc
-        )
+        logger.warning("[SERVICE] Could not mark %s FAILED event_id=%s; it stays IN_PROGRESS",
+                       column, event_id)
     finally:
         if db:
             release_db_connection(db)
 
 
-def _update_baseline_async(
-    subject_id: str,
-    service: str,
-    feature_values: dict,
-) -> None:
-    db = None
-    try:
-        db = get_db_connection()
-        upsert_baselines_for_event(db, subject_id, service, feature_values)
-        db.commit()
-    except Exception as exc:
-        if db:
-            db.rollback()
-        logger.warning(
-            "[SERVICE] Async baseline update failed subject_id=%s service=%s: %s",
-            subject_id, service, exc,
-        )
-    finally:
-        if db:
-            release_db_connection(db)
-
-def run_post_commit_tasks(tasks: list) -> None:
-    """Fire deferred profile/baseline updates. Call ONLY after the DB commit succeeded."""
-    for fn, args in tasks:
+def _update_profile(subscriber_id, service, final_score, event_id, event_time, risk_level) -> None:
+    for attempt in (1, 2):
+        db = None
         try:
-            _async_executor.submit(fn, *args)
+            db = get_db_connection()
+            update_risk_profile(
+                db, subscriber_id=subscriber_id, service=service,
+                final_score=final_score, event_id=event_id,
+                event_time=event_time, risk_level=risk_level,
+            )
+            mark_step_status(db, event_id, "profile_update_status", STEP_DONE)
+            db.commit()
+            logger.info("[SERVICE] Profile updated subscriber_id=%s service=%s score=%d risk=%s",
+                        subscriber_id, service, final_score, risk_level)
+            return
         except Exception as exc:
-            logger.warning("[SERVICE] post-commit task submit failed: %s", exc)
+            if db:
+                db.rollback()
+            is_redis = isinstance(exc, RuntimeError) and exc.args and exc.args[0] == ErrorCode.REDIS_ERROR
+            if is_redis and attempt == 1:
+                logger.warning("[SERVICE] Profile update hit Redis error, retrying subscriber_id=%s", subscriber_id)
+                time.sleep(1.0)
+                continue
+            logger.warning("[SERVICE] Profile update failed event_id=%s: %s", event_id, exc)
+            break
+        finally:
+            if db:
+                release_db_connection(db)
+    _mark_step_failed(event_id, "profile_update_status")
 
+
+def _update_baseline(subscriber_id, service, feature_values, event_id) -> None:
+    db = None
+    try:
+        db = get_db_connection()
+        upsert_baselines_for_event(db, subscriber_id, service, feature_values)
+        mark_step_status(db, event_id, "baseline_update_status", STEP_DONE)
+        db.commit()
+        return
+    except Exception as exc:
+        if db:
+            db.rollback()
+        logger.warning("[SERVICE] Baseline update failed event_id=%s: %s", event_id, exc)
+    finally:
+        if db:
+            release_db_connection(db)
+    _mark_step_failed(event_id, "baseline_update_status")
+
+
+def _finish_event(subscriber_id, service, score, event_id, event_time, risk_level, feature_values) -> None:
+    """Run both updates. They are independent: one failing does not skip the other."""
+    _update_profile(subscriber_id, service, score, event_id, event_time, risk_level)
+    _update_baseline(subscriber_id, service, feature_values, event_id)
+
+# ---------------------------------------------------------------------------
+# Main flow
+# ---------------------------------------------------------------------------
 
 def handle_fraud_event(
     event_context: Context,
     *,
     db_connection,
-    source: str,
     config_version: str,
-    post_commit_tasks: list | None = None,
 ) -> dict:
     """
-    Execute end-to-end fraud processing for a single event.
+    1. Save the event (IN_PROGRESS) and commit.
+    2. Features, rules, score, save the decision, commit.
+    3. Background job: profile + baseline updates (each sets its own status).
 
-    Flow:
-    1.  Idempotency check — skip if already processed
-    2.  Persist raw event
-    3.  Build features (Redis behavioral windows)
-    4.  Load + evaluate rules (in-memory cached YAML)
-    5.  Compute weighted score with role modifiers + exception scores 
-    6.  Classify risk band
-    7.  Suggest active liveness if necessary
-    8.  Persist decision
-    9.  Return decision to caller
+    Any error in step 2 marks the event FAILED with a reason and is re-raised
+    so the caller gets the same 503/500 as before.
     """
-    claimed = False
-    try:
-        logger.info("[SERVICE] Processing event_id=%s taxonomy=%s role=%s",
-                    event_context.event_id,
-                    event_context.action_taxonomy,
-                    event_context.effective_role)
+    event_id = event_context.event_id
+    logger.info("[SERVICE] Processing event_id=%s service=%s subscriber_type=%s",
+                event_id, event_context.service, event_context.subscriber_type)
 
-        # ---------------- Idempotency guard ----------------
-        if is_duplicate(event_context.event_id, event_context.action_taxonomy):
-            logger.warning("[SERVICE] Duplicate event_id=%s — skipping",
-                           event_context.event_id)
-            return {
-                "subject_id":      event_context.subject_id,
-                "event_id":        event_context.event_id,
-                "duplicate":       True,
-            }
-        claimed = True
+    # geo is resolved before saving, so the stored payload has it
+    resolve_geo_loc(event_context.security_payload)
 
-        # ---------------- Persist raw event ----------------
-        inserted = insert_fraud_event(db_connection, event_context, source=source)
-        if not inserted:
-            # Redis key had expired but the event was already processed.
-            # Return what was stored; no features, scoring or profile updates run.
-            # The Redis claim is kept, so repeats are caught at the first check again.
-            logger.warning("[SERVICE] Duplicate event_id=%s found in DB — returning stored decision",
-                           event_context.event_id)
-            stored = fetch_decision_for_event(db_connection, event_context.event_id) or {
-                "subject_id": event_context.subject_id,
-                "event_id":   event_context.event_id,
-            }
+    # ---------------- Step 1: duplicate check, then save the event ----------------
+    # Redis is the fast check. The database primary key is the real guard.
+    if is_duplicate(event_id, event_context.service):
+        stored = fetch_decision_for_event(db_connection, event_id)
+        if stored is not None:
+            logger.warning("[SERVICE] Duplicate event_id=%s, returning stored decision", event_id)
             stored["duplicate"] = True
+            stored["status"] = EVENT_STATUS_SCORED
             return stored
+        # No decision yet: the event failed or is in progress, or the Redis key is
+        # stale (nothing was saved). The insert below decides which.
 
-        # ---------------- Feature extraction ----------------
+    try:
+        inserted = insert_fraud_event(db_connection, event_context)
+        db_connection.commit()
+    except Exception:
+        db_connection.rollback()
+        release_idempotency(event_id)   # nothing was saved, so let a retry through
+        raise
+
+    if not inserted:
+        # The event_id is already in the database: always a duplicate.
+        logger.warning("[SERVICE] Duplicate event_id=%s", event_id)
+        status, reason = get_event_status(db_connection, event_id) or (None, None)
+        return {"duplicate": True, "event_id": event_id,
+                "subject_id": event_context.subscriber_id,
+                "status": status, "event_failure_reason": reason}
+
+    # ---------------- Step 2: score and save the decision ----------------
+    step = "scoring"
+    try:
+        # Redis is needed for every feature, so stop early if it is down.
+        if redis_client.circuit_open:
+            raise RuntimeError(ErrorCode.REDIS_ERROR)
+
         rule_overrides = fetch_rule_overrides()
-        service_key = TAXONOMY_TO_SERVICE.get(event_context.action_taxonomy, "AUTH")
+        service_key = TAXONOMY_TO_SERVICE.get(event_context.service, "AUTH")
 
-        # ---- Generic, cross-service features first — no taxonomy branching needed ----
+        # ---- 1. Everything that can fail WITHOUT writing to Redis goes first ----
+
+        rules_config = load_rules(SERVICE_RULE_PATHS[service_key])
+        risk_bands = get_effective_risk_bands()
+        identity_profile = fetch_identity_profile(db_connection, event_context.subscriber_id)
+        session_amplifier = get_session_amplifier(event_context.session_id)
+
+        # ---- 2. Features (these write to Redis) ----
         feature_values: dict = {}
         feature_values.update(
             build_ip_reputation_features(event_context.security_payload.src_ip)
@@ -212,90 +254,64 @@ def handle_fraud_event(
             build_odd_hours_feature(event_context, rule_overrides, service=service_key)
         )
 
-        # ---- Service-specific features (taxonomy-dependent) ----
-        if event_context.action_taxonomy == "auth":
+        if event_context.service == "auth":
             feature_values.update(build_auth_features(event_context, rule_overrides))
-            rules_config = load_rules(AUTH_RULES_PATH)
-
-        elif event_context.action_taxonomy == "login":
+        elif event_context.service == "login":
             feature_values.update(build_login_features(event_context, rule_overrides))
-            rules_config = load_rules(LOGIN_RULES_PATH)
-
-        elif event_context.action_taxonomy == "consent":
-            feature_values.update(build_consent_features(event_context, rule_overrides))
-            rules_config = load_rules(CONSENT_RULES_PATH)
-
-        elif event_context.action_taxonomy == "wallet":
+        elif event_context.service == "wallet":
             feature_values.update(build_wallet_features(event_context, rule_overrides))
-            rules_config = load_rules(WALLET_RULES_PATH)
 
-        else:
-            logger.error("%s: Unsupported action_taxonomy=%s",
-                         ErrorCode.INVALID_REQUEST, event_context.action_taxonomy)
-            raise RuntimeError(ErrorCode.INVALID_REQUEST)
-
-        # ---------------- Biometric features (generic, cross-service) ----------------
-        # Runs if the caller asserted biometric auth OR sent biometric payload data.
-        # Using OR (not just the flag) means a tampered/lied flag doesn't bypass
-        # detection — if real payload data is present, it still gets scored.
+        # ---- Biometric features ----
         if event_context.biometric_method or event_context.biometric_payload:
             feature_values.update(build_biometric_features(event_context, rule_overrides))
 
-        # ---------------- Personal baseline deviation (z-score) ----------------
+        # ---- Personal baseline deviation (best effort, read only) ----
         try:
-            baselines = fetch_baselines(db_connection, event_context.subject_id, service_key)
-            tolerance_config = fetch_service_tolerance(db_connection, service_key)
+            baselines = fetch_baselines(
+                db_connection, event_context.subscriber_id, event_context.service
+            )
+            tolerance_config = fetch_service_tolerance(db_connection, event_context.service)
             feature_values.update(
                 build_baseline_features(feature_values, baselines, tolerance_config)
             )
         except Exception as _bl_err:
             logger.warning("[SERVICE] Baseline features skipped (fail-open): %s", _bl_err)
 
-
-        # ---------------- Rule evaluation ----------------
-        triggered_rules = run_rules(rules_config, feature_values, service_key,rule_overrides)
-
-        # ---------------- Rule chaining ----------------
+        # ---- Rules, chains, score ----
+        triggered_rules = run_rules(rules_config, feature_values, service_key, rule_overrides)
+        if SHADOW_BASELINE_SCORING:
+            triggered_rules = [r for r in triggered_rules if r["rule_id"] != BASELINE_RULE_ID]
         triggered_rules = apply_chains(rules_config, triggered_rules)
 
-        # ---------------- Scoring ----------------
         scoring_output = compute_event_score(
             triggered_rules=triggered_rules,
-            role=event_context.effective_role,
+            subscriber_type=event_context.subscriber_type,
             exception_code=event_context.exception_code,
-            service=service_key,
         )
 
-
-        # ---------------- Session + profile amplifiers ----------------
-        identity_profile = fetch_identity_profile(db_connection, event_context.subject_id)
-
-        session_amplifier = get_session_amplifier(event_context.session_id)
+        # ---- Session + profile amplifiers ----
         pre_profile_score = apply_session_amplifier(scoring_output["final_score"], session_amplifier)
-
-        scoring_config   = load_scores(SCORES_CONFIG_PATH)
-        pre_profile_risk = classify_risk(pre_profile_score, scoring_config)
+        pre_profile_risk = classify_risk(pre_profile_score, risk_bands)
 
         profile_amplifier = get_profile_amplifier(identity_profile)
-        final_score = min(100, int(pre_profile_score * profile_amplifier))
-        risk_level  = classify_risk(final_score, scoring_config)
-        raw_score   = scoring_output["raw_score"]
+        applied_amplifier = 1.0 if SHADOW_PROFILE_AMPLIFIER else profile_amplifier
+        final_score = min(100, int(pre_profile_score * applied_amplifier))
+        risk_level = classify_risk(final_score, risk_bands)
 
-        #------------------ Active Liveness Suggestion --------- 
         active_liveness = get_active_liveness_suggestion(
             risk_level=risk_level,
-            identity_profile=identity_profile,   # reuse, remove the later fetch
+            identity_profile=None if SHADOW_PROFILE_AMPLIFIER else identity_profile,
         )
 
         decision = {
-            "subject_id":          event_context.subject_id,
-            "event_id":            event_context.event_id,
+            "subject_id":          event_context.subscriber_id,
+            "event_id":            event_id,
             "correlation_id":      event_context.correlation_id,
             "transaction_id":      event_context.transaction_id,
             "biometric_method":    event_context.biometric_method,
             "features":            feature_values,
-            "triggered_rules":     [r["rule_id"] for r in triggered_rules],
-            "rule_weights":        scoring_output["role_adjusted_weights"],
+            "triggered_rules":     [{"rule_id": r["rule_id"], "reason": r["reason"]} for r in triggered_rules],
+            "rule_weights":        scoring_output["subscriber_type_adjusted_weights"],
             "score":               final_score,
             "exception_score":     scoring_output["exception_score"],
             "session_amplifier":   session_amplifier,
@@ -306,70 +322,55 @@ def handle_fraud_event(
         if active_liveness is not None:
             decision["active_liveness_suggestion"] = active_liveness
 
-        # ---------------- Persist decision ----------------
-        insert_fraud_decision(
-            db_connection,
-            event_context,
-            decision,
-            source=source,
-            config_version=config_version,
-        )
+        # ---- Save the decision ----
+        step = "decision"
+        insert_event_decision(db_connection, event_context, decision, config_version=config_version)
 
-        # ---------------- Update session state ----------------
         update_session_state(
             event_context.session_id,
             score=pre_profile_score,
             risk_level=pre_profile_risk,
             event_time=event_context.event_time,
-            action_taxonomy=event_context.action_taxonomy,
+            service=event_context.service,
         )
-
-        # Best-effort session DB sync
         try:
             persist_session_summary(
                 db_connection,
                 session_id=event_context.session_id,
-                subject_id=event_context.subject_id,
+                subscriber_id=event_context.subscriber_id,
             )
         except Exception:
-            pass
+            logger.warning(
+                "[SERVICE] Session summary not persisted event_id=%s", event_id
+            )
 
-        # ---------------- Update dynamic risk profile (async) ----------------
-        # ---------------- Update personal feature baselines (async) ----------------
-        # feature_values includes derived z-score features; upsert_baselines_for_event
-        # filters these out internally before writing.
-        def _defer(fn, *args):
-            if post_commit_tasks is not None:
-                post_commit_tasks.append((fn, args))
-            else:
-                _async_executor.submit(fn, *args)
-
-        _defer(
-            _update_profile_async,
-            event_context.subject_id,
-            event_context.action_taxonomy,
-            pre_profile_score,          
-            event_context.event_id,
-            event_context.event_time,
-            pre_profile_risk,          
-        )
-        _defer(_update_baseline_async, event_context.subject_id, service_key, feature_values)
-
-        logger.info(
-            "[SERVICE] Completed event_id=%s score=%d raw=%d risk=%s",
-            event_context.event_id, final_score, raw_score, risk_level,
-        )
-
-        return decision
-
-    except RuntimeError:
-        if claimed:
-            release_idempotency(event_context.event_id)
-        raise
+        # SCORED means the decision is saved. It commits together with the decision.
+        mark_event_status(db_connection, event_id, EVENT_STATUS_SCORED)
+        db_connection.commit()
 
     except Exception as exc:
-        if claimed:
-            release_idempotency(event_context.event_id)
+        _mark_failed(db_connection, event_id, _failure_reason(exc, step))
+        if isinstance(exc, RuntimeError):
+            raise
         logger.exception("%s: Fraud service failure event_id=%s",
-                         ErrorCode.INTERNAL_ERROR, event_context.event_id)
+                         ErrorCode.INTERNAL_ERROR, event_id)
         raise RuntimeError(ErrorCode.INTERNAL_ERROR) from exc
+
+    # ---------------- Step 3: background job ----------------
+    try:
+        _async_executor.submit(
+            _finish_event,
+            event_context.subscriber_id,
+            event_context.service,
+            pre_profile_score,
+            event_id,
+            event_context.event_time,
+            pre_profile_risk,
+            feature_values,
+        )
+    except Exception:
+        logger.warning("[SERVICE] Could not start background job event_id=%s; it stays IN_PROGRESS", event_id)
+
+    logger.info("[SERVICE] Decision saved event_id=%s score=%d risk=%s",
+                event_id, final_score, risk_level)
+    return decision

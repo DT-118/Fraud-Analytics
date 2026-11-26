@@ -4,11 +4,10 @@ profile_repo.py
 Persistence layer for dynamic risk profiles.
 
 Two tables:
-  user_service_risk_profile   — one row per (subject_id, service)
-  user_identity_risk_profile  — one row per subject_id (composite)
+  subscriber_service_risk_profile — one row per (subscriber_id, service)
+  subscriber_identity_risk_profile  — one row per subscriber_id (composite)
 
-Scoped to the 4 services this engine actually handles: AUTH, LOGIN,
-CONSENT, WALLET.
+Scoped to the 3 services this engine actually handles: AUTH, LOGIN, WALLET.
 
 -----------------------------------------------------------------------------
 Per-service score = three independent signals blended together
@@ -38,7 +37,7 @@ Per-service score = three independent signals blended together
 
 effective_score (NOT rolling_score alone) is what propagates into the
 composite identity score — this is what lets a burst-visible or
-escalation-flagged severe event actually move the subject's overall risk.
+escalation-flagged severe event actually move the subscriber's overall risk.
 
 -----------------------------------------------------------------------------
 Composite identity score
@@ -48,7 +47,7 @@ R_new = Σ (β_k · effective_score_k)  +  B_cross · e^{-λ_slow · Δt_since_f
   β_k — per-service composite weight (service_weights.yaml composite_weights).
         If renormalize_active_weights is true (default), β_k is renormalized
         to sum to 1.0 across only the services that currently have data for
-        this subject — a brand-new subject's single AUTH event then carries
+        this subscriber — a brand-new subscriber's single AUTH event then carries
         its full weight instead of being diluted by weight budget reserved
         for services that haven't fired yet.
 
@@ -68,7 +67,7 @@ contributing_factors — a ranked (descending by contribution) breakdown of
   which service, plus the cross-service bonus if active, drove the current
   composite_score. Stored as JSONB, surfaced by fetch_identity_profile().
 
-Identity profile additionally maintains, per subject:
+Identity profile additionally maintains, per subscriber:
   - previous_composite_score + risk_trend  (RISING / STABLE / FALLING / NEW)
   - effective_events N_eff  (decayed event count, an effective sample size)
   - confidence = 1 − e^{-N_eff / κ}  and a derived profile_status
@@ -82,10 +81,11 @@ from pathlib import Path
 from typing import Optional
 from psycopg2.extras import Json
 from core.config_loader import HotConfig
+from core.constants import VALID_SERVICES
 from core.errors import ErrorCode
 from core.logger import logger
+from scoring.engine import classify_score_band
 from storage.redis_client import redis_client
-from core.constants import VALID_SERVICES
 
 # Profile defaults. Values can be overridden in service_weights.yaml.
 # Half-lives are expressed in DAYS (slow tier) or MINUTES (burst tier) and
@@ -127,7 +127,7 @@ def _profile_config() -> dict:
     cfg = _weights_config.get()
     return {
         "weights": cfg.get("composite_weights", {
-            "AUTH": 0.40, "LOGIN": 0.25, "WALLET": 0.25, "CONSENT": 0.10,
+            "AUTH": 0.40, "LOGIN": 0.30, "WALLET": 0.30,
         }),
         "renormalize_active": bool(cfg.get("renormalize_active_weights", True)),
         "cross_bonus":        float(cfg.get("cross_service_bonus", 15)),
@@ -200,13 +200,13 @@ def _decay_factor(last_event_time: Optional[datetime], half_life_days: float, re
     return math.exp(-lam * delta_days)
 
 
-def _burst_key(subject_id: str, service: str) -> str:
-    return f"burst:scores:{subject_id}:{service}"
+def _burst_key(subscriber_id: str, service_key: str) -> str:
+    return f"burst:scores:{subscriber_id}:{service_key}"
 
 
 def _compute_burst_average(
-    subject_id: str,
-    service: str,
+    subscriber_id: str,
+    service_key: str,
     new_score: int,
     event_time: datetime,
 ) -> float:
@@ -220,7 +220,7 @@ def _compute_burst_average(
     Fails open: any Redis error returns new_score alone (i.e. behaves as if
     this were the only event in the window).
     """
-    half_life_min, window_min, _ = _burst_settings(service)
+    half_life_min, window_min, _ = _burst_settings(service_key)
     half_life_seconds = half_life_min * 60.0
     window_seconds = window_min * 60.0
 
@@ -228,7 +228,7 @@ def _compute_burst_average(
         event_time.replace(tzinfo=timezone.utc).timestamp()
 
     try:
-        key = _burst_key(subject_id, service)
+        key = _burst_key(subscriber_id, service_key)
         raw = redis_client.get(key)
         entries = json.loads(raw) if raw else []
         # Drop anything outside the window before adding the new event.
@@ -249,16 +249,17 @@ def _compute_burst_average(
 
     except Exception as exc:
         logger.warning(
-            "[PROFILE] burst average failed subject_id=%s service=%s — using new_score alone: %s",
-            subject_id, service, exc,
+            "[PROFILE] burst average failed subscriber_id=%s service=%s — using new_score alone: %s",
+            subscriber_id, service_key, exc,
         )
         return float(new_score)
 
 
 def upsert_service_profile(
     db_connection,
-    subject_id: str,
-    service: str,
+    subscriber_id: str,
+    service_key: str,        # canonical name, e.g. "AUTH" (config lookups, Redis burst key)
+    service: str,            # lower-case, stored in the DB, e.g. "auth"
     new_score: int,
     event_id: str,
     event_time: datetime,
@@ -293,17 +294,17 @@ def upsert_service_profile(
         SELECT rolling_score, last_event_time, event_count,
                escalation_score, escalation_updated_at,
                last_event_id, last_risk_level
-        FROM   user_service_risk_profile
-        WHERE  subject_id = %s AND service = %s
+        FROM   subscriber_service_risk_profile
+        WHERE  subscriber_id = %s AND service = %s
         FOR UPDATE
     """
     upsert_sql = """
-        INSERT INTO user_service_risk_profile (
-            subject_id, service, rolling_score, last_blended_score, event_count,
+        INSERT INTO subscriber_service_risk_profile (
+            subscriber_id, service, rolling_score, last_blended_score, event_count,
             last_event_id, last_event_time, last_risk_level, escalation_score, escalation_updated_at,
             updated_at
         ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW())
-        ON CONFLICT (subject_id, service) DO UPDATE SET
+        ON CONFLICT (subscriber_id, service) DO UPDATE SET
             rolling_score          = EXCLUDED.rolling_score,
             last_blended_score     = EXCLUDED.last_blended_score,
             event_count            = EXCLUDED.event_count,
@@ -316,7 +317,7 @@ def upsert_service_profile(
     """
     try:
         with db_connection.cursor() as cur:
-            cur.execute(fetch_sql, (subject_id, service))
+            cur.execute(fetch_sql, (subscriber_id, service))
             row = cur.fetchone()
 
         cfg = _profile_config()
@@ -328,7 +329,7 @@ def upsert_service_profile(
              old_last_event_id, old_last_risk_level) = row
             old_escalation = float(old_escalation) if old_escalation is not None else 0.0
 
-            half_life = float(cfg["service_half_life"].get(service, cfg["default_service_hl"]))
+            half_life = float(cfg["service_half_life"].get(service_key, cfg["default_service_hl"]))
             alpha = _decay_factor(last_event_time, half_life, reference_time=event_time)
             new_rolling = round(float(old_rolling) * alpha + new_score * (1.0 - alpha), 2)
             new_count = event_count + 1
@@ -344,8 +345,8 @@ def upsert_service_profile(
         new_rolling = min(100.0, max(0.0, new_rolling))
 
         # --- Fast/burst tier: true decay-weighted average over raw events ---
-        burst_avg = _compute_burst_average(subject_id, service, new_score, event_time)
-        _, _, blend_weight = _burst_settings(service)
+        burst_avg = _compute_burst_average(subscriber_id, service_key, new_score, event_time)
+        _, _, blend_weight = _burst_settings(service_key)
         blended_rolling = round(
             blend_weight * burst_avg + (1.0 - blend_weight) * new_rolling, 2
         )
@@ -378,7 +379,7 @@ def upsert_service_profile(
 
         with db_connection.cursor() as cur:
             cur.execute(upsert_sql, (
-                subject_id, service, new_rolling, blended_rolling, new_count,
+                subscriber_id, service, new_rolling, blended_rolling, new_count,
                 stored_event_id, stored_event_time, stored_risk_level,
                 new_escalation, new_escalation_updated_at,
             ))
@@ -392,14 +393,13 @@ def upsert_service_profile(
         }
 
     except Exception as exc:
-        logger.exception("%s: upsert_service_profile failed subject_id=%s service=%s",
-                         ErrorCode.DATABASE_ERROR, subject_id, service)
+        logger.exception("%s: upsert_service_profile failed subscriber_id=%s service=%s",
+                         ErrorCode.DATABASE_ERROR, subscriber_id, service_key)
         raise RuntimeError(ErrorCode.DATABASE_ERROR) from exc
-
 
 def upsert_identity_profile(
     db_connection,
-    subject_id: str,
+    subscriber_id: str,
     event_time: datetime,
     service_scores: dict[str, float],
     cross_service_flag: bool = False,
@@ -433,10 +433,10 @@ def upsert_identity_profile(
 
     CONCURRENCY NOTE: SELECT ... FOR UPDATE then a separate
     INSERT ... ON CONFLICT DO UPDATE within the caller's transaction — the
-    row lock serializes concurrent identity updates for the SAME subject_id,
+    row lock serializes concurrent identity updates for the SAME subscriber_id,
     required because this version carries running state
     (previous_composite_score, N_eff, trend) that would silently corrupt
-    under a lost-update race if two events for the same subject were
+    under a lost-update race if two events for the same subscriber were
     processed concurrently (fraud_service.py's async executor, 4 workers).
     """
     cfg = _profile_config()
@@ -445,12 +445,12 @@ def upsert_identity_profile(
     fetch_sql = """
         SELECT composite_score, effective_events, COALESCE(last_event_time, updated_at),
                cross_service_flag, cross_service_flag_at
-        FROM   user_identity_risk_profile
-        WHERE  subject_id = %s
+        FROM   subscriber_identity_risk_profile
+        WHERE  subscriber_id = %s
         FOR UPDATE
     """
     with db_connection.cursor() as cur:
-        cur.execute(fetch_sql, (subject_id,))
+        cur.execute(fetch_sql, (subscriber_id,))
         prior = cur.fetchone()
 
     if prior:
@@ -557,12 +557,11 @@ def upsert_identity_profile(
     # Deliberately the SMOOTHED composite, not a single event's level: the
     # historical-highest level only reaches CRITICAL when the profile builds up
     # to it. A lone CRITICAL event is handled by the per-event liveness check.
-    from scoring.engine import classify_score_band
     current_band = classify_score_band(composite)
     upsert_sql = """
-        INSERT INTO user_identity_risk_profile (
-            subject_id, composite_score, previous_composite_score, risk_trend,
-            auth_score, login_score, consent_score, wallet_score,
+        INSERT INTO subscriber_identity_risk_profile (
+            subscriber_id, composite_score, previous_composite_score, risk_trend,
+            auth_score, login_score, wallet_score,
             cross_service_flag, cross_service_flag_reason, cross_service_flag_at,
             effective_events, confidence, profile_status,
             contributing_factors,
@@ -570,7 +569,7 @@ def upsert_identity_profile(
         )
         VALUES (
             %s, %s, NULL, %s,
-            %s, %s, %s, %s,
+            %s, %s, %s,
             %s, %s,
             CASE WHEN %s THEN %s::timestamptz ELSE NULL END,
             %s, %s, %s,
@@ -580,63 +579,61 @@ def upsert_identity_profile(
             %s,
             NOW()
         )
-        ON CONFLICT (subject_id) DO UPDATE SET
-            previous_composite_score  = user_identity_risk_profile.composite_score,
+        ON CONFLICT (subscriber_id) DO UPDATE SET
+            previous_composite_score  = subscriber_identity_risk_profile.composite_score,
             composite_score           = EXCLUDED.composite_score,
             risk_trend                = EXCLUDED.risk_trend,
             auth_score                = EXCLUDED.auth_score,
             login_score              = EXCLUDED.login_score,
-            consent_score             = EXCLUDED.consent_score,
             wallet_score              = EXCLUDED.wallet_score,
             cross_service_flag        = CASE
                                             WHEN %s THEN FALSE
                                             ELSE EXCLUDED.cross_service_flag
-                                                 OR user_identity_risk_profile.cross_service_flag
+                                                 OR subscriber_identity_risk_profile.cross_service_flag
             END,
             cross_service_flag_reason = CASE
                                             WHEN %s THEN NULL
                                             WHEN EXCLUDED.cross_service_flag
                                             THEN EXCLUDED.cross_service_flag_reason
-                                            ELSE user_identity_risk_profile.cross_service_flag_reason
+                                            ELSE subscriber_identity_risk_profile.cross_service_flag_reason
             END,
             cross_service_flag_at     = CASE
                                             WHEN %s THEN NULL
                                             WHEN EXCLUDED.cross_service_flag
-                                            THEN GREATEST(user_identity_risk_profile.cross_service_flag_at,
+                                            THEN GREATEST(subscriber_identity_risk_profile.cross_service_flag_at,
                                                           EXCLUDED.cross_service_flag_at)
-                                            ELSE user_identity_risk_profile.cross_service_flag_at
+                                            ELSE subscriber_identity_risk_profile.cross_service_flag_at
             END,
-            last_event_time = GREATEST(user_identity_risk_profile.last_event_time, EXCLUDED.last_event_time),
+            last_event_time = GREATEST(subscriber_identity_risk_profile.last_event_time, EXCLUDED.last_event_time),
             effective_events          = EXCLUDED.effective_events,
             confidence                = EXCLUDED.confidence,
             profile_status            = EXCLUDED.profile_status,
             contributing_factors      = EXCLUDED.contributing_factors,
-            total_events              = user_identity_risk_profile.total_events + 1,
+            total_events              = subscriber_identity_risk_profile.total_events + 1,
             highest_risk_level        = CASE
                 WHEN EXCLUDED.highest_risk_level = 'CRITICAL' THEN 'CRITICAL'
                 WHEN EXCLUDED.highest_risk_level = 'HIGH'
-                     AND user_identity_risk_profile.highest_risk_level <> 'CRITICAL'
+                     AND subscriber_identity_risk_profile.highest_risk_level <> 'CRITICAL'
                      THEN 'HIGH'
                 WHEN EXCLUDED.highest_risk_level = 'MEDIUM'
-                     AND user_identity_risk_profile.highest_risk_level NOT IN ('CRITICAL', 'HIGH')
+                     AND subscriber_identity_risk_profile.highest_risk_level NOT IN ('CRITICAL', 'HIGH')
                      THEN 'MEDIUM'
                 WHEN EXCLUDED.highest_risk_level = 'LOW'
-                     AND user_identity_risk_profile.highest_risk_level = 'NORISK'
+                     AND subscriber_identity_risk_profile.highest_risk_level = 'NORISK'
                      THEN 'LOW'
-                ELSE user_identity_risk_profile.highest_risk_level
+                ELSE subscriber_identity_risk_profile.highest_risk_level
             END,
             updated_at                = NOW()
     """
     try:
         auth_s    = service_scores.get("AUTH", 0.0)
         login_s  = service_scores.get("LOGIN", 0.0)
-        consent_s = service_scores.get("CONSENT", 0.0)
         wallet_s  = service_scores.get("WALLET", 0.0)
 
         with db_connection.cursor() as cur:
             cur.execute(upsert_sql, (
-                subject_id, composite, risk_trend,
-                auth_s, login_s, consent_s, wallet_s,
+                subscriber_id, composite, risk_trend,
+                auth_s, login_s, wallet_s,
                 cross_service_flag, cross_service_flag_reason,
                 cross_service_flag, event_time,   # CASE WHEN %s THEN %s::timestamptz
                 new_neff, confidence, profile_status,
@@ -648,35 +645,35 @@ def upsert_identity_profile(
 
         return composite
     except Exception as exc:
-        logger.exception("%s: upsert_identity_profile failed subject_id=%s",
-                         ErrorCode.DATABASE_ERROR, subject_id)
+        logger.exception("%s: upsert_identity_profile failed subscriber_id=%s",
+                         ErrorCode.DATABASE_ERROR, subscriber_id)
         raise RuntimeError(ErrorCode.DATABASE_ERROR) from exc
 
 
-def fetch_cross_service_flag(db_connection, subject_id: str) -> bool:
+def fetch_cross_service_flag(db_connection, subscriber_id: str) -> bool:
     """
-    Return the current cross_service_flag for a subject, or False if no profile exists.
+    Return the current cross_service_flag for a subscriber, or False if no profile exists.
     Lightweight single-column SELECT.
     """
     sql = """
         SELECT cross_service_flag
-        FROM   user_identity_risk_profile
-        WHERE  subject_id = %s
+        FROM   subscriber_identity_risk_profile
+        WHERE  subscriber_id = %s
     """
     try:
         with db_connection.cursor() as cur:
-            cur.execute(sql, (subject_id,))
+            cur.execute(sql, (subscriber_id,))
             row = cur.fetchone()
         return bool(row[0]) if row else False
     except Exception as exc:
-        logger.warning("[PROFILE] fetch_cross_service_flag failed subject_id=%s: %s",
-                       subject_id, exc)
+        logger.warning("[PROFILE] fetch_cross_service_flag failed subscriber_id=%s: %s",
+                       subscriber_id, exc)
         return False
 
 
-def fetch_service_profiles(db_connection, subject_id: str) -> list[dict]:
+def fetch_service_profiles(db_connection, subscriber_id: str) -> list[dict]:
     """
-    Return all per-service profile rows for a given subject_id.
+    Return all per-service profile rows for a given subscriber_id.
 
     effective_score is reconstructed from PERSISTED last_blended_score +
     escalation_score when available (exact match to what fed the composite
@@ -685,17 +682,17 @@ def fetch_service_profiles(db_connection, subject_id: str) -> list[dict]:
     rolling_score + escalation_score, the prior approximation.
     """
     sql = """
-        SELECT service, rolling_score, event_count,
+        SELECT UPPER(service), rolling_score, event_count,
                last_event_id, last_event_time,
                last_risk_level, updated_at,
                escalation_score, last_blended_score
-        FROM   user_service_risk_profile
-        WHERE  subject_id = %s
+        FROM   subscriber_service_risk_profile
+        WHERE  subscriber_id = %s
         ORDER BY service
     """
     try:
         with db_connection.cursor() as cur:
-            cur.execute(sql, (subject_id,))
+            cur.execute(sql, (subscriber_id,))
             rows = cur.fetchall()
 
         result = []
@@ -716,55 +713,54 @@ def fetch_service_profiles(db_connection, subject_id: str) -> list[dict]:
             })
         return result
     except Exception as exc:
-        logger.exception("%s: fetch_service_profiles failed subject_id=%s",
-                         ErrorCode.DATABASE_ERROR, subject_id)
+        logger.exception("%s: fetch_service_profiles failed subscriber_id=%s",
+                    ErrorCode.DATABASE_ERROR, subscriber_id)
         raise RuntimeError(ErrorCode.DATABASE_ERROR) from exc
 
 
-def fetch_highest_risk_level(db_connection, subject_id: str) -> str:
+def fetch_highest_risk_level(db_connection, subscriber_id: str) -> str:
     """
     Return the user's historical highest risk level.
     Returns NORISK if no profile exists.
     """
     sql = """
         SELECT highest_risk_level
-        FROM user_identity_risk_profile
-        WHERE subject_id = %s
+        FROM subscriber_identity_risk_profile
+        WHERE subscriber_id = %s
     """
     try:
         with db_connection.cursor() as cur:
-            cur.execute(sql, (subject_id,))
+            cur.execute(sql, (subscriber_id,))
             row = cur.fetchone()
         return row[0] if row and row[0] else "NORISK"
     except Exception as exc:
         logger.warning(
-            "[PROFILE] fetch_highest_risk_level failed subject_id=%s: %s",
-            subject_id, exc,
+            "[PROFILE] fetch_highest_risk_level failed subscriber_id=%s: %s",
+            subscriber_id, exc,
         )
         return "NORISK"
 
 
-def fetch_identity_profile(db_connection, subject_id: str) -> Optional[dict]:
+def fetch_identity_profile(db_connection, subscriber_id: str) -> Optional[dict]:
     """Return the composite identity profile row, or None if not yet built."""
     sql = """
-        SELECT composite_score, auth_score, login_score, consent_score, wallet_score,
+        SELECT composite_score, auth_score, login_score, wallet_score,
                cross_service_flag, cross_service_flag_reason, cross_service_flag_at,
                total_events, highest_risk_level, updated_at,
                previous_composite_score, risk_trend,
                effective_events, confidence, profile_status,
                contributing_factors
-        FROM   user_identity_risk_profile
-        WHERE  subject_id = %s
+        FROM   subscriber_identity_risk_profile
+        WHERE  subscriber_id = %s
     """
     try:
         with db_connection.cursor() as cur:
-            cur.execute(sql, (subject_id,))
+            cur.execute(sql, (subscriber_id,))
             row = cur.fetchone()
 
         if not row:
             return None
         
-        from scoring.engine import classify_score_band
         composite = float(row[0])
         overall_level = classify_score_band(composite)
 
@@ -774,61 +770,57 @@ def fetch_identity_profile(db_connection, subject_id: str) -> Optional[dict]:
             "service_scores": {
                 "AUTH":    float(row[1]),
                 "LOGIN":   float(row[2]),
-                "CONSENT": float(row[3]),
-                "WALLET":  float(row[4]),
+                "WALLET":  float(row[3]),
             },
-            "cross_service_flag":          row[5],
-            "cross_service_flag_reason":   row[6],
-            "cross_service_flag_at":       row[7].isoformat() if row[7] else None,
-            "total_events":                row[8],
-            "highest_risk_level":          row[9],
-            "updated_at":                  row[10].isoformat() if row[10] else None,
-            "previous_composite_score":    float(row[11]) if row[11] is not None else None,
-            "risk_trend":                  row[12],
-            "effective_events":            float(row[13]) if row[13] is not None else 0.0,
-            "confidence":                  float(row[14]) if row[14] is not None else 0.0,
-            "profile_status":              row[15],
-            "contributing_factors":        row[16] if row[16] is not None else [],
+            "cross_service_flag":          row[4],
+            "cross_service_flag_reason":   row[5],
+            "cross_service_flag_at":       row[6].isoformat() if row[6] else None,
+            "total_events":                row[7],
+            "highest_risk_level":          row[8],
+            "updated_at":                  row[9].isoformat() if row[9] else None,
+            "previous_composite_score":    float(row[10]) if row[10] is not None else None,
+            "risk_trend":                  row[11],
+            "effective_events":            float(row[12]) if row[12] is not None else 0.0,
+            "confidence":                  float(row[13]) if row[13] is not None else 0.0,
+            "profile_status":              row[14],
+            "contributing_factors":        row[15] if row[15] is not None else [],
         }
+    except RuntimeError:
+        raise
     except Exception as exc:
-        logger.exception("%s: fetch_identity_profile failed subject_id=%s",
-                         ErrorCode.DATABASE_ERROR, subject_id)
+        logger.exception("%s: fetch_identity_profile failed subscriber_id=%s",
+                         ErrorCode.DATABASE_ERROR, subscriber_id)
         raise RuntimeError(ErrorCode.DATABASE_ERROR) from exc
 
 
-def fetch_service_subject_profiles(
+def fetch_service_subscriber_profiles(
     db_connection, service: str, page: int = 1, limit: int = 50
 ) -> dict:
     """
-    Return every subject_id's risk profile row for a given service.
+    Return every subscriber_id's risk profile row for a given service.
 
-    Used for the service-wide roster view (all users under AUTH/LOGIN/
-    CONSENT/WALLET), as opposed to fetch_service_profiles which is
-    per-subject across all services.
+    Used for the service-wide roster view (all users under AUTH/LOGIN/WALLET), as opposed to fetch_service_profiles which is
+    per-subscriber across all services.
     """
     offset = (page - 1) * limit
 
-    count_sql = """
-        SELECT COUNT(*) FROM user_service_risk_profile WHERE service = %s
-    """
-    avg_sql = """
-        SELECT AVG(rolling_score) FROM user_service_risk_profile WHERE service = %s
-    """
+    count_sql = "SELECT COUNT(*) FROM subscriber_service_risk_profile WHERE service = %s"
+    avg_sql = "SELECT AVG(rolling_score) FROM subscriber_service_risk_profile WHERE service = %s"
     risk_breakdown_sql = """
         SELECT COALESCE(last_risk_level, 'UNKNOWN'), COUNT(*)
-        FROM user_service_risk_profile
+        FROM subscriber_service_risk_profile
         WHERE service = %s
         GROUP BY 1
     """
     data_sql = """
-        SELECT subject_id, rolling_score, event_count,
+        SELECT subscriber_id, rolling_score, event_count,
                last_event_id, last_event_time,
                last_risk_level, updated_at,
                escalation_score, last_blended_score
-        FROM user_service_risk_profile
+        FROM subscriber_service_risk_profile
         WHERE service = %s
         ORDER BY LEAST(100, COALESCE(last_blended_score, rolling_score) + escalation_score) DESC,
-                subject_id ASC
+                subscriber_id ASC
         LIMIT %s OFFSET %s
     """
 
@@ -852,7 +844,7 @@ def fetch_service_subject_profiles(
             escalation_score = float(r[7]) if r[7] is not None else 0.0
             blended_score = float(r[8]) if r[8] is not None else rolling_score
             data.append({
-                "subject_id":        r[0],
+                "subscriber_id":     r[0],
                 "rolling_score":     rolling_score,
                 "event_count":       r[2],
                 "last_event_id":     str(r[3]) if r[3] else None,
@@ -866,7 +858,7 @@ def fetch_service_subject_profiles(
         return {
             "service": service,
             "summary": {
-                "total_subjects":       int(total or 0),
+                "total_subscribers":       int(total or 0),
                 "avg_rolling_score":    round(float(avg_rolling or 0), 2),
                 "risk_level_breakdown": risk_level_breakdown,
             },
@@ -878,6 +870,6 @@ def fetch_service_subject_profiles(
         }
 
     except Exception as exc:
-        logger.exception("%s: fetch_service_subject_profiles failed service=%s",
+        logger.exception("%s: fetch_service_subscriber_profiles failed service=%s",
                          ErrorCode.DATABASE_ERROR, service)
         raise RuntimeError(ErrorCode.DATABASE_ERROR) from exc

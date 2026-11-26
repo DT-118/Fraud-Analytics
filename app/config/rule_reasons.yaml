@@ -1,0 +1,28 @@
+rules:
+  AUTH_CONSECUTIVE_FAILURES: "Repeated consecutive authentication failures for this user."
+  AUTH_IP_BRUTE_FORCE: "Authentication failures from the same IP address across multiple users."
+  AUTH_SUCCESS_AFTER_FAILURES: "Successful authentication following a series of failed attempts."
+  AUTH_BROWSER_DOWNGRADE: "Browser version is significantly older than previously seen for this user."
+  AUTH_SUSPICIOUS_SCREEN_RESOLUTION: "Screen resolution commonly associated with automation or emulators."
+  AUTH_LANGUAGE_FLIP: "Repeated language changes across successful authentications."
+  AUTH_SUCCESS_VELOCITY: "Unusually high number of successful authentications in a short period."
+
+  LOGIN_DOCUMENT_UDB_MISMATCH: "Submitted document details repeatedly failed to match the registered identity record."
+
+  WALLET_PROVISION_VELOCITY: "Unusually high number of wallet provisioning attempts in a short period."
+  WALLET_SHARE_VELOCITY: "Unusually high number of wallet shares in a short period."
+  WALLET_PROVISION_SHARE_BURST: "Rapid combined wallet provisioning and sharing activity."
+
+  # Generic (AUTH, LOGIN, WALLET)
+  BIOMETRIC_SPOOF_DETECTED: "Biometric liveness check detected a spoofing attempt."
+  LIVENESS_RESULT_MISSING: "Liveness verification was required but no result was provided."
+  UDB_FACE_MISMATCH: "Live face repeatedly failed to match the registered identity record."
+  DEVICE_SHARED_ACCOUNTS: "This device has been used by an unusually high number of different users."
+  DEVICE_SHARED_ACCOUNTS_BURST: "Several different users used this device within a short period."
+  DEVICE_NEW_DEVICE_ALLOWANCE: "Activity from a new device beyond the user's allowed number of devices."
+  DEVICE_SWITCH_VELOCITY: "Multiple new devices added by the same user in a short period."
+  IP_BLOCKLIST_MATCH: "Request originated from an IP address on the fraud blocklist."
+  GEO_VELOCITY: "Repeated changes in geographic location in a short period."
+  GEO_POLICY_VIOLATION: "Activity originated from outside the permitted geographic region."
+  ODD_HOUR_ACTIVITY: "Activity occurred during unusual off-hours."
+  BASELINE_BEHAVIOR_ANOMALY: "Behavior deviates significantly from this user's normal pattern."

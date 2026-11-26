@@ -30,11 +30,9 @@ import hashlib
 from pathlib import Path
 from core.config_loader import HotConfig
 from core.context import Context
-from core.errors import ErrorCode
-from core.logger import logger
 from rules.engine import is_rule_active
 from storage.redis_client import redis_client
-from storage.redis_utils import touch
+from storage.redis_utils import redis_failure, touch
 
 
 _CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
@@ -55,7 +53,7 @@ def _get_wallet_windows() -> tuple[int, int]:
 
 
 def _build_wallet_scope(
-    subject_id: str,
+    subscriber_id: str,
     wallet_id: str,
     credential_id: str,
     device_id: str,
@@ -63,16 +61,16 @@ def _build_wallet_scope(
     """
     Build a stable non-reversible Redis-key identifier for wallet activity.
 
-    subject_id is included explicitly, not inferred from wallet/credential
+    subscriber_id is included explicitly, not inferred from wallet/credential
     alone. Although a (wallet_id, credential_id) pair is expected to belong
-    to a single subject in practice, that hasn't been verified against the
-    provisioning system, so subject_id guards against velocity counters
-    silently merging across subjects if that assumption ever doesn't hold.
+    to a single subscriber in practice, that hasn't been verified against the
+    provisioning system, so subscriber_id guards against velocity counters
+    silently merging across subscribers if that assumption ever doesn't hold.
 
     Hashing keeps raw identifiers out of Redis key names and prevents
     unusually long identifiers from creating oversized keys.
     """
-    raw_scope = f"{subject_id}:{wallet_id}:{credential_id}:{device_id}"
+    raw_scope = f"{subscriber_id}:{wallet_id}:{credential_id}:{device_id}"
     return hashlib.sha256(raw_scope.encode("utf-8")).hexdigest()
 
 
@@ -123,10 +121,10 @@ def build_wallet_velocity_features(
         wallet_id = wallet_payload.wallet_id
         credential_id = wallet_payload.credential_id
         device_id = context.security_payload.device_id or "unknown"
-        subject_id = context.subject_id
+        subscriber_id = context.subscriber_id
 
         scope = _build_wallet_scope(
-            subject_id,
+            subscriber_id,
             wallet_id,
             credential_id,
             device_id,
@@ -189,12 +187,7 @@ def build_wallet_velocity_features(
         }
 
     except Exception as exc:
-        logger.exception(
-            "%s:WALLET_FEATURE_REDIS_FAILURE subject_id=%s",
-            ErrorCode.REDIS_ERROR,
-            context.subject_id,
-        )
-        raise RuntimeError(ErrorCode.REDIS_ERROR) from exc
+        raise redis_failure("WALLET_FEATURES", exc) from exc
 
 
 def build_wallet_features(

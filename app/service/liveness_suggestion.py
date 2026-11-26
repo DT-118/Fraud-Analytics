@@ -1,7 +1,7 @@
 """
 liveness_suggestion.py
 
-Post-scoring advisory for every service (AUTH, LOGIN, CONSENT, WALLET).
+Post-scoring advisory for every service (AUTH, LOGIN, WALLET).
 Doesn't affect the score itself — runs after scoring and recommends whether
 to step up to Active Liveness.
 

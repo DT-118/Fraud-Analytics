@@ -12,7 +12,6 @@ Session TTL is per-service (session_config.yaml):
   AUTH    30 min  — authentication sessions are short
   WALLET  2 hours — wallet workflows can span time
   LOGIN  1 hour
-  CONSENT 1 hour
 
 Amplifier rules (first match wins):
   has_critical = True           → 1.25×
@@ -29,14 +28,15 @@ from datetime import datetime
 from core.config_loader import HotConfig
 from core.logger import logger
 from storage.redis_client import redis_client
+from storage.redis_utils import redis_failure
 from storage.db_pool import savepoint
 _session_config = HotConfig(Path(__file__).parent.parent / "config/session_config.yaml")
 
 
-def _get_session_ttl(action_taxonomy: Optional[str]) -> int:
+def _get_session_ttl(service: Optional[str]) -> int:
     cfg = _session_config.get()
     ttls = cfg.get("session_ttl_seconds", {})
-    key = (action_taxonomy or "").upper() if action_taxonomy else "default"
+    key = (service or "").upper() if service else "default"
     return int(ttls.get(key, ttls.get("default", 3600)))
 
 
@@ -61,16 +61,17 @@ def get_session_amplifier(
     Return the session-level score multiplier for the current event.
 
     Reads the session's accumulated risk state from Redis.
-    Returns 1.0 (no amplification) on any failure — always fail-open.
+    Redis failure raises REDIS_ERROR. Missing or corrupt state returns 1.0.
     """
     if not session_id:
         return 1.0
-
     try:
         raw = redis_client.get(_session_key(session_id))
-        if not raw:
-            return 1.0
-
+    except Exception as exc:
+        raise redis_failure("session state read", exc) from exc
+    if not raw:
+        return 1.0
+    try:
         state = json.loads(raw)
 
         if state.get("has_critical", False):
@@ -88,9 +89,8 @@ def get_session_amplifier(
             return 1.10
 
         return 1.0
-
-    except Exception as exc:
-        logger.warning("[SESSION] get_session_amplifier failed — defaulting to 1.0: %s", exc)
+    except ValueError:
+        logger.warning("[SESSION] Corrupt state for %s, amplifier=1.0", session_id)
         return 1.0
 
 
@@ -99,7 +99,7 @@ def update_session_state(
     score: int,
     risk_level: str,
     event_time: datetime,
-    action_taxonomy: Optional[str] = None,
+    service: Optional[str] = None,
 ) -> None:
     """
     Update the session risk state in Redis after an event is scored.
@@ -112,7 +112,7 @@ def update_session_state(
 
     suspicious_threshold = _get_suspicious_threshold()
     max_stored = _get_max_scores_stored()
-    ttl = _get_session_ttl(action_taxonomy)
+    ttl = _get_session_ttl(service)
 
     try:
         key = _session_key(session_id)
@@ -127,7 +127,7 @@ def update_session_state(
                 "has_critical":           False,
                 "suspicious_event_count": 0,
                 "scores":                 [],
-                "service":                action_taxonomy,
+                "service":                service,
                 "first_event_time":       None,
                 "last_event_time":        None,
             }
@@ -158,7 +158,7 @@ def update_session_state(
         logger.warning("[SESSION] update_session_state failed — continuing: %s", exc)
 
 
-def persist_session_summary(db_connection, session_id: str, subject_id: str) -> None:
+def persist_session_summary(db_connection, session_id: str, subscriber_id: str) -> None:
     """
     Write or update the durable session record in fraud_sessions.
     Best-effort — failure is logged but never re-raised.
@@ -168,12 +168,12 @@ def persist_session_summary(db_connection, session_id: str, subject_id: str) -> 
 
     sql = """
         INSERT INTO fraud_sessions (
-            session_id, subject_id, event_count, high_event_count,
+            session_id, subscriber_id, event_count, high_event_count,
             has_critical, max_score, session_risk_level,
             first_event_at, last_event_at, updated_at
         )
         SELECT
-            %s, %s,
+            %s::uuid, %s::uuid,
             (state->>'event_count')::int,
             (state->>'high_count')::int,
             (state->>'has_critical')::boolean,
@@ -186,7 +186,7 @@ def persist_session_summary(db_connection, session_id: str, subject_id: str) -> 
                 WHEN (state->>'has_critical')::boolean THEN 'CRITICAL'
                 WHEN (state->>'high_count')::int >= 2  THEN 'HIGH'
                 WHEN jsonb_array_length(state->'scores') > 0
-                    AND (SELECT MAX(s::int) FROM jsonb_array_elements_text(state->'scores') AS s) >= 30 THEN 'MEDIUM'
+                    AND (SELECT MAX(s::int) FROM jsonb_array_elements_text(state->'scores') AS s) >= %s THEN 'MEDIUM'
                 WHEN (state->>'event_count')::int > 0 THEN 'LOW'
                 ELSE 'NORISK'
             END,
@@ -211,7 +211,7 @@ def persist_session_summary(db_connection, session_id: str, subject_id: str) -> 
 
         with savepoint(db_connection, "sp_session"):
             with db_connection.cursor() as cur:
-                cur.execute(sql, (session_id, subject_id, raw))
+                cur.execute(sql, (session_id, subscriber_id, _get_suspicious_threshold(), raw))
 
     except Exception as exc:
         logger.warning("[SESSION] persist_session_summary failed: %s", exc)

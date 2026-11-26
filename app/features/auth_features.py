@@ -6,7 +6,7 @@ return values consumed by the authentication rules.
 
 Rule mapping:
     AUTH_CONSECUTIVE_FAILURES -> user_fail_count
-    AUTH_IP_BRUTE_FORCE -> ip_failed_subject_count
+    AUTH_IP_BRUTE_FORCE -> ip_failed_subscriber_count
     AUTH_SUCCESS_AFTER_FAILURES -> fail_before_success
     AUTH_BROWSER_DOWNGRADE -> is_old_browser
     AUTH_SUSPICIOUS_SCREEN_RESOLUTION -> suspicious_resolution
@@ -21,11 +21,10 @@ from pathlib import Path
 from typing import Optional
 from core.config_loader import HotConfig
 from core.context import Context
-from core.errors import ErrorCode
 from core.logger import logger
 from rules.engine import is_rule_active
 from storage.redis_client import redis_client
-from storage.redis_utils import touch
+from storage.redis_utils import redis_failure, touch
 
 
 _CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
@@ -82,7 +81,7 @@ def build_auth01_auth03_features(context: Context, rule_overrides: dict) -> dict
         if not failure_rule_active and not success_after_failures_active:
             return safe
 
-        redis_key = f"fail:user:{context.subject_id}"
+        redis_key = f"fail:user:{context.subscriber_id}"
         existing_fail_count = int(redis_client.get(redis_key) or 0)
 
         if success_after_failures_active:
@@ -99,7 +98,7 @@ def build_auth01_auth03_features(context: Context, rule_overrides: dict) -> dict
         if context.success:
             if (
                 success_after_failures_active
-                and context.action_taxonomy == "auth"
+                and context.service == "auth"
                 and existing_fail_count >= threshold
             ):
                 features["fail_before_success"] = existing_fail_count
@@ -113,14 +112,7 @@ def build_auth01_auth03_features(context: Context, rule_overrides: dict) -> dict
         return features
 
     except Exception as exc:
-        logger.warning(
-            "%s: authentication failure-history Redis error "
-            "subject_id=%s — fail-open: %s",
-            ErrorCode.REDIS_ERROR,
-            context.subject_id,
-            exc,
-        )
-        return safe
+        raise redis_failure("AUTH_CONSECUTIVE_FAILURES", exc) from exc
 
 
 # AUTH_IP_BRUTE_FORCE
@@ -128,9 +120,9 @@ def build_ip_bruteforce_feature(
     context: Context,
     rule_overrides: dict,
 ) -> int:
-    """Count distinct subjects receiving failed authentications from the same source IP."""
+    """Count distinct subscribers receiving failed authentications from the same source IP."""
     try:
-        if context.action_taxonomy != "auth":
+        if context.service != "auth":
             return 0
 
         if not is_rule_active(
@@ -142,19 +134,13 @@ def build_ip_bruteforce_feature(
         if not source_ip or context.success:
             return 0
 
-        redis_key = f"ip:fail:subjects:{source_ip}"
-        redis_client.sadd(redis_key, context.subject_id)
+        redis_key = f"ip:fail:subscribers:{source_ip}"
+        redis_client.sadd(redis_key, context.subscriber_id)
         touch(redis_key, int(_redis_ttl()["auth"]["ip_fail_window"]))
         return int(redis_client.scard(redis_key))
 
-    except Exception as exc:
-        logger.warning(
-            "%s: AUTH_IP_BRUTE_FORCE Redis error ip=%s — fail-open: %s",
-            ErrorCode.REDIS_ERROR,
-            context.security_payload.src_ip,
-            exc,
-        )
-        return 0
+    except Exception as exc:                       # build_ip_bruteforce_feature
+        raise redis_failure("AUTH_IP_BRUTE_FORCE", exc) from exc
 
 
 def _identify_browser_from_ua(
@@ -216,7 +202,7 @@ def build_old_browser_feature(
 ) -> int:
     """Detect a significant browser-version downgrade after repeated failures."""
     try:
-        if context.action_taxonomy != "auth":
+        if context.service != "auth":
             return 0
 
         if not is_rule_active(
@@ -232,8 +218,8 @@ def build_old_browser_feature(
 
         if family == "AMBIGUOUS":
             logger.info(
-                "[AUTH_BROWSER_DOWNGRADE] Ambiguous browser UA subject_id=%s",
-                context.subject_id,
+                "[AUTH_BROWSER_DOWNGRADE] Ambiguous browser UA subscriber_id=%s",
+                context.subscriber_id,
             )
             return 0
 
@@ -250,12 +236,12 @@ def build_old_browser_feature(
             )
         )
 
-        failure_key = f"fail:user:{context.subject_id}"
+        failure_key = f"fail:user:{context.subscriber_id}"
         fail_count = int(redis_client.get(failure_key) or 0)
         if fail_count < min_failures:
             return 0
 
-        redis_key = f"browser:user:{context.subject_id}:{family}"
+        redis_key = f"browser:user:{context.subscriber_id}:{family}"
         ttl_seconds = int(_redis_ttl()["identity"]["browser_memory"])
         previous_version_raw = redis_client.get(redis_key)
 
@@ -277,15 +263,8 @@ def build_old_browser_feature(
 
         return int(downgrade_detected)
 
-    except Exception as exc:
-        logger.warning(
-            "%s: AUTH_BROWSER_DOWNGRADE Redis error subject_id=%s "
-            "— fail-open: %s",
-            ErrorCode.REDIS_ERROR,
-            context.subject_id,
-            exc,
-        )
-        return 0
+    except Exception as exc:                       # build_old_browser_feature
+        raise redis_failure("AUTH_BROWSER_DOWNGRADE", exc) from exc    
 
 
 # AUTH_SUSPICIOUS_SCREEN_RESOLUTION
@@ -293,9 +272,9 @@ def build_screen_resolution_feature(
     context: Context,
     rule_overrides: dict,
 ) -> int:
-    """Count suspicious resolutions observed for the subject within the retention window."""
+    """Count suspicious resolutions observed for the subscriber within the retention window."""
     try:
-        if context.action_taxonomy != "auth":
+        if context.service != "auth":
             return 0
 
         if not is_rule_active(
@@ -309,7 +288,7 @@ def build_screen_resolution_feature(
         if not screen_resolution or not is_emulator_resolution(screen_resolution):
             return 0
 
-        redis_key = f"resolution:user:{context.subject_id}"
+        redis_key = f"resolution:user:{context.subscriber_id}"
         ttl_seconds = int(
             _redis_ttl()["identity"]["screen_resolution_memory"]
         )
@@ -319,15 +298,8 @@ def build_screen_resolution_feature(
 
         return int(redis_client.scard(redis_key))
 
-    except Exception as exc:
-        logger.warning(
-            "%s: AUTH_SUSPICIOUS_SCREEN_RESOLUTION Redis error "
-            "subject_id=%s — fail-open: %s",
-            ErrorCode.REDIS_ERROR,
-            context.subject_id,
-            exc,
-        )
-        return 0
+    except Exception as exc:                       # build_screen_resolution_feature
+        raise redis_failure("AUTH_SUSPICIOUS_SCREEN_RESOLUTION", exc) from exc
 
 
 # _normalize_language
@@ -353,7 +325,7 @@ def build_language_flip_feature(
     Only an event that actually changes the language can return a non-zero count.
     """
     try:
-        if context.action_taxonomy != "auth" or not context.success:
+        if context.service != "auth" or not context.success:
             return 0
 
         if not is_rule_active(
@@ -372,8 +344,8 @@ def build_language_flip_feature(
             _thresholds()["AUTH_LANGUAGE_FLIP"].get("flip_window_seconds", 86400)
         )
 
-        language_key = f"lang:user:{context.subject_id}"
-        flips_key = f"lang:flips:{context.subject_id}"
+        language_key = f"lang:user:{context.subscriber_id}"
+        flips_key = f"lang:flips:{context.subscriber_id}"
 
         previous_language = redis_client.get(language_key)
         redis_client.set(language_key, current_language, ex=memory_ttl)
@@ -394,16 +366,8 @@ def build_language_flip_feature(
 
         return int(flip_count)
 
-    except Exception as exc:
-        logger.warning(
-            "%s: AUTH_LANGUAGE_FLIP Redis error subject_id=%s "
-            "— fail-open: %s",
-            ErrorCode.REDIS_ERROR,
-            context.subject_id,
-            exc,
-        )
-        return 0
-
+    except Exception as exc:                       # build_language_flip_feature
+        raise redis_failure("AUTH_LANGUAGE_FLIP", exc) from exc
 
 # AUTH_SUCCESS_VELOCITY
 def build_success_velocity_feature(
@@ -412,13 +376,13 @@ def build_success_velocity_feature(
 ) -> int:
     """Count successful authentications within a true sliding window."""
     try:
-        if context.action_taxonomy != "auth" or not context.success:
+        if context.service != "auth" or not context.success:
             return 0
 
         if not is_rule_active("AUTH_SUCCESS_VELOCITY", "AUTH", rule_overrides):
             return 0
 
-        redis_key = f"success:velocity:user:{context.subject_id}"
+        redis_key = f"success:velocity:user:{context.subscriber_id}"
         window_seconds = int(_redis_ttl()["auth"]["success_window"])
 
         now = int(context.event_time.timestamp())
@@ -434,12 +398,7 @@ def build_success_velocity_feature(
         return int(success_count)
 
     except Exception as exc:
-        logger.exception(
-            "%s: AUTH_SUCCESS_VELOCITY Redis failure subject_id=%s",
-            ErrorCode.REDIS_ERROR,
-            context.subject_id,
-        )
-        raise RuntimeError(ErrorCode.REDIS_ERROR) from exc
+        raise redis_failure("AUTH_SUCCESS_VELOCITY", exc) from exc
 
 
 def build_auth_features(
@@ -449,7 +408,7 @@ def build_auth_features(
     """Build and return all authentication features for the current event."""
     return {
         **build_auth01_auth03_features(context, rule_overrides),
-        "ip_failed_subject_count": build_ip_bruteforce_feature(
+        "ip_failed_subscriber_count": build_ip_bruteforce_feature(
             context, rule_overrides
         ),
         "is_old_browser": build_old_browser_feature(

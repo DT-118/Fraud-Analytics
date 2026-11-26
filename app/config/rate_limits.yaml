@@ -27,8 +27,5 @@ per_service:
   # Wallet operations receive a controlled service-specific ceiling.
   WALLET: 600
 
-  # Consent operations receive a controlled service-specific ceiling.
-  CONSENT: 600
-
   # Fallback for requests without a recognized service.
   default: 600

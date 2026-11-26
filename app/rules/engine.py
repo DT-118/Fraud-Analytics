@@ -8,7 +8,7 @@ Runtime behavior:
     - YAML rule files are managed by HotConfig and its configured reload TTL.
     - Rule enable/disable overrides are read from Redis for each event.
     - Threshold overrides are read directly from Redis for each rule evaluation.
-    - Redis override failures fail open to the YAML configuration.
+    - Redis failures fail closed (503). Only corrupt override values fall back to YAML.
 
 Rule identifiers are meaningful names and must match the rule YAML files,
 feature builders, scoring layer, and administration layer.
@@ -22,6 +22,7 @@ from typing import Optional
 from storage.redis_client import redis_client
 from pathlib import Path
 from core.config_loader import HotConfig
+from storage.redis_utils import redis_failure
 
 
 _REDIS_OVERRIDES_KEY = "rule:overrides"
@@ -29,12 +30,19 @@ _REDIS_THRESHOLD_OVERRIDES_KEY = "rule:threshold_overrides"
 SERVICE_RULE_PATHS: dict[str, str] = {
     "AUTH":    str(Path(__file__).parent.parent / "config/rules/auth_rules.yaml"),
     "LOGIN":  str(Path(__file__).parent.parent / "config/rules/login_rules.yaml"),
-    "CONSENT": str(Path(__file__).parent.parent / "config/rules/consent_rules.yaml"),
     "WALLET":  str(Path(__file__).parent.parent / "config/rules/wallet_rules.yaml"),
 }
 _rule_configs: dict[str, HotConfig] = {
     path: HotConfig(Path(path)) for path in SERVICE_RULE_PATHS.values()
 }
+# Last rules dict that passed through threshold validation, per YAML path.
+# HotConfig returns the same dict object until it reloads, so an identity
+# check means each loaded version is validated once, not on every call.
+_validated_configs: dict[str, dict] = {}
+_rule_reasons_config = HotConfig(
+    Path(__file__).parent.parent / "config/rule_reasons.yaml"
+)
+_REASON_FALLBACK = "Fraud rule triggered."
 
 
 def fetch_rule_overrides() -> dict[str, str]:
@@ -42,15 +50,13 @@ def fetch_rule_overrides() -> dict[str, str]:
     ONE Redis HGETALL. Call exactly once per event, then thread the
     returned dict through every feature-builder and into run_rules().
     No caching, no TTL — this call itself is the freshness guarantee.
-    Fail-open: {} on Redis error, meaning every rule falls through to YAML.
+    Raises REDIS_ERROR on Redis failure (fail closed): the event is rejected with 503 instead of silently scoring with YAML defaults.
     """
     try:
         raw = redis_client.hgetall(_REDIS_OVERRIDES_KEY)
-        return dict(raw or {})
     except Exception as exc:
-        logger.warning("[RULES] Failed to fetch rule overrides — using YAML flags: %s", exc)
-        return {}
-
+        raise redis_failure("rule overrides", exc) from exc
+    return dict(raw or {})
 
 def _fetch_threshold_override(service: str, rule_id: str) -> Optional[list]:
     """
@@ -58,25 +64,22 @@ def _fetch_threshold_override(service: str, rule_id: str) -> Optional[list]:
     No local caching — this is a direct Redis read on every evaluation of
     this rule, so a PUT/DELETE from the admin API is reflected on the very
     next /v2/score call, same request, no propagation delay.
-    Fails open: any Redis error (or missing key) returns None, meaning the
-    caller should fall back to the YAML-defined thresholds.
+    Redis error raises REDIS_ERROR; a missing or corrupt value returns None (use YAML).
     """
     try:
         raw = redis_client.hget(_REDIS_THRESHOLD_OVERRIDES_KEY, f"{service}:{rule_id}")
-        if raw is None:
-            return None
+    except Exception as exc:
+        raise redis_failure(f"threshold override {service}:{rule_id}", exc) from exc
+    if raw is None:
+        return None
+    try:
         if isinstance(raw, bytes):
             raw = raw.decode("utf-8")
         override = json.loads(raw)
-        if not isinstance(override, list):
-            return None
-        return override
-    except Exception as exc:
-        logger.warning(
-            "[RULES] Failed to fetch threshold override for %s:%s — using YAML thresholds: %s",
-            service, rule_id, exc,
-        )
+    except (ValueError, UnicodeDecodeError):
+        logger.warning("[RULES] Corrupt threshold override %s:%s, using YAML", service, rule_id)
         return None
+    return override if isinstance(override, list) else None
 
 
 def _is_rule_enabled(rule_id: str, yaml_enabled: bool, overrides: dict[str, str]) -> bool:
@@ -210,9 +213,11 @@ def load_rules(rules_file_path: str) -> dict:
         logger.error("%s: Invalid rules structure in %s", ErrorCode.RULE_ENGINE_ERROR, rules_file_path)
         raise RuntimeError(ErrorCode.RULE_ENGINE_ERROR)
 
-    for rule_id, rule_def in rules_config.get("rules", {}).items():
-        if rule_def.get("enabled", False):
-            _validate_rule_thresholds(rule_id, rule_def.get("thresholds", []))
+    if _validated_configs.get(rules_file_path) is not rules_config:
+        for rule_id, rule_def in rules_config.get("rules", {}).items():
+            if rule_def.get("enabled", False):
+                _validate_rule_thresholds(rule_id, rule_def.get("thresholds", []))
+        _validated_configs[rules_file_path] = rules_config
 
     return rules_config
 
@@ -241,14 +246,29 @@ def is_rule_active(rule_id: str, service: str, overrides: dict[str, str]) -> boo
     feature-builders (gating counter increments) and rule evaluation
     (gating scoring). Priority: Redis override > YAML `enabled` flag.
 
-    Shared rule_ids (see
-    admin_api._SHARED_RULE_IDS) are intentionally GLOBAL: disabling one
-    disables it for every service, including halting the Redis counters
-    those features maintain. 
+    Rule IDs that appear in more than one service YAML are intentionally GLOBAL:
+    disabling one disables it for every service, including halting the Redis
+    counters those features maintain.
     """
     rules_config = load_rules(SERVICE_RULE_PATHS[service])
     yaml_enabled = rules_config["rules"].get(rule_id, {}).get("enabled", False)
     return _is_rule_enabled(rule_id, yaml_enabled, overrides)
+
+
+
+def get_rule_reason(rule_id: str) -> str:
+    """Reason text for a rule from rule_reasons.yaml. Never raises."""
+    try:
+        texts = _rule_reasons_config.get().get("rules") or {}
+    except Exception as exc:
+        logger.warning("[RULES] rule_reasons.yaml load failed — using fallback: %s", exc)
+        return _REASON_FALLBACK
+    return texts.get(rule_id, _REASON_FALLBACK)
+
+
+def attach_rule_reasons(rule_ids: list) -> list[dict]:
+    """['RULE_ID', ...] -> [{"rule_id", "reason"}, ...] (used for stored decisions)."""
+    return [{"rule_id": rid, "reason": get_rule_reason(rid)} for rid in (rule_ids or [])]
 
 
 def evaluate_rule(
@@ -285,10 +305,13 @@ def evaluate_rule(
             if maximum_value is not None:
                 maximum_value = float(maximum_value)
                 if minimum_value <= numeric_feature_value <= maximum_value:
-                    return {"rule_id": rule_id, "weight": threshold_band["weight"]}
+                    return {"rule_id": rule_id, "weight": threshold_band["weight"],
+                            "reason": get_rule_reason(rule_id)}
             else:
                 if numeric_feature_value >= minimum_value:
-                    return {"rule_id": rule_id, "weight": threshold_band["weight"]}
+                    return {"rule_id": rule_id, "weight": threshold_band["weight"],
+                            "reason": get_rule_reason(rule_id)}
+        return None
 
     except Exception as exc:
         logger.exception(f"{ErrorCode.RULE_ENGINE_ERROR}: Rule evaluation failure for {rule_id}")
@@ -344,6 +367,9 @@ def run_rules(
                 triggered_rules.append(evaluation_result)
 
         return triggered_rules
+
+    except RuntimeError:
+        raise
 
     except Exception as exc:
         logger.exception(

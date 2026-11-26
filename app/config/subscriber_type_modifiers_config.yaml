@@ -1,4 +1,4 @@
-# Role-based fraud-rule weight modifiers.
+# Subscriber type-based fraud-rule weight modifiers.
 #
 # `value` is a multiplicative dampening factor applied to a triggered rule:
 #
@@ -7,13 +7,13 @@
 #   1.0 = apply the full rule weight
 #
 # Values must remain within [0.0, 1.0]. Values above 1.0 are not supported
-# because role modifiers are intentionally a dampening mechanism, not an
+# because subscriber type modifiers are intentionally a dampening mechanism, not an
 # amplifier.
 #
 # A missing rule entry means the default modifier is 1.0.
 #
-# `__all__` suppresses every rule for the role and takes precedence over
-# role-specific entries in the YAML. Runtime Redis overrides take precedence
+# `__all__` suppresses every rule for the subscriber type and takes precedence over
+# subscriber_type-specific entries in the YAML. Runtime Redis overrides take precedence
 # over this file and apply immediately.
 
 
@@ -21,22 +21,22 @@ VISITOR:
 
   # Visitors may use multiple devices while traveling; suppress the new-device signal.
   DEVICE_NEW_DEVICE_ALLOWANCE:
-    value: 0.0
+    value: 1.0
     description: "Visitors have no prior device history to compare against, so new-device activity is not treated as a fraud signal."
 
   # Visitors may legitimately authenticate from different locations while traveling.
   GEO_VELOCITY:
-    value: 0.0
+    value: 1.0
     description: "Visitors may authenticate from varying locations while traveling, so geographic mismatch is not treated as a fraud signal."
 
   # Language changes are less suspicious for visitors who may change locale or device.
   AUTH_LANGUAGE_FLIP:
-    value: 0.2
+    value: 1.0
     description: "Language changes are less suspicious for visitors who may switch devices or locales while traveling."
 
   # Visitor activity can legitimately occur outside normal local hours.
   ODD_HOUR_ACTIVITY:
-    value: 0.0
+    value: 1.0
     description: "Visitors may log in at any hour depending on their origin timezone."
 
 RESIDENT:

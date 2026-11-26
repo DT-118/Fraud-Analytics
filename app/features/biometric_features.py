@@ -4,12 +4,12 @@ biometric_features.py
 Biometric feature extraction with Redis-backed pattern tracking.
 Consolidates liveness spoof tracking + face UDB mismatch tracking.
 
-Works for ALL taxonomies: AUTH, WALLET, LOGIN, CONSENT
+Works for ALL taxonomies: AUTH, WALLET, LOGIN
 
 Redis state:
-  biometric:spoof_attempts:{subject_id} - spoof count in window
-  biometric:missing_liveness:{subject_id} - missing liveness count in window
-  biometric:face_udb_mismatch:{subject_id} - face mismatch count in window
+  biometric:spoof_attempts:{subscriber_id} - spoof count in window
+  biometric:missing_liveness:{subscriber_id} - missing liveness count in window
+  biometric:face_udb_mismatch:{subscriber_id} - face mismatch count in window
 
 Configuration:
   config/redis_ttl.yml for retention windows
@@ -24,7 +24,7 @@ from core.errors import ErrorCode
 from core.logger import logger
 from rules.engine import is_rule_active
 from storage.redis_client import redis_client
-from storage.redis_utils import touch
+from storage.redis_utils import redis_failure,touch
 from core.constants import TAXONOMY_TO_SERVICE   
 
 
@@ -58,7 +58,7 @@ def build_spoof_detection_feature(
     try:
         if not is_rule_active(
             "BIOMETRIC_SPOOF_DETECTED",
-            TAXONOMY_TO_SERVICE.get(context.action_taxonomy, "AUTH"),
+            TAXONOMY_TO_SERVICE.get(context.service, "AUTH"),
             rule_overrides,
         ):
             return 0
@@ -73,7 +73,7 @@ def build_spoof_detection_feature(
         if biometric_payload.liveness_result != "SPOOF":
             return 0
 
-        redis_key = f"biometric:spoof_attempts:{context.subject_id}"
+        redis_key = f"biometric:spoof_attempts:{context.subscriber_id}"
         attempt_window_seconds = int(_redis_ttl()["biometric"]["spoof_window"])
         
 
@@ -81,14 +81,9 @@ def build_spoof_detection_feature(
         touch(redis_key, attempt_window_seconds)
 
         return int(spoof_count)
-
+        
     except Exception as exc:
-        logger.exception(
-            "%s: BIOMETRIC_SPOOF_DETECTED Redis failure subject_id=%s",
-            ErrorCode.REDIS_ERROR,
-            context.subject_id,
-        )
-        raise RuntimeError(ErrorCode.REDIS_ERROR) from exc
+        raise redis_failure("BIOMETRIC_SPOOF_DETECTED", exc) from exc
 
 
 # ===============================================================================
@@ -108,7 +103,7 @@ def build_missing_liveness_feature(
     try:
         if not is_rule_active(
             "LIVENESS_RESULT_MISSING",
-            TAXONOMY_TO_SERVICE.get(context.action_taxonomy, "AUTH"),   
+            TAXONOMY_TO_SERVICE.get(context.service, "AUTH"),
             rule_overrides,
         ):
             return 0
@@ -124,9 +119,9 @@ def build_missing_liveness_feature(
 
     except Exception as exc:
         logger.exception(
-            "%s: LIVENESS_RESULT_MISSING feature failure subject_id=%s",
+            "%s: LIVENESS_RESULT_MISSING feature failure subscriber_id=%s",
             ErrorCode.INTERNAL_ERROR,
-            context.subject_id,
+            context.subscriber_id,
         )
         raise RuntimeError(ErrorCode.INTERNAL_ERROR) from exc
 
@@ -147,7 +142,7 @@ def build_face_udb_mismatch_feature(
     try:
         if not is_rule_active(
             "UDB_FACE_MISMATCH",
-            TAXONOMY_TO_SERVICE.get(context.action_taxonomy, "AUTH"),
+            TAXONOMY_TO_SERVICE.get(context.service, "AUTH"),
             rule_overrides,
         ):
             return 0
@@ -156,7 +151,7 @@ def build_face_udb_mismatch_feature(
         if not biometric_payload or biometric_payload.face_udb_matched is not False:
             return 0
 
-        redis_key = f"biometric:face_udb_mismatch:{context.subject_id}"
+        redis_key = f"biometric:face_udb_mismatch:{context.subscriber_id}"
         window_seconds = int(_redis_ttl()["biometric"]["face_mismatch_window"])
 
         mismatch_count = redis_client.incr(redis_key)
@@ -165,12 +160,7 @@ def build_face_udb_mismatch_feature(
         return int(mismatch_count)
 
     except Exception as exc:
-        logger.exception(
-            "%s: UDB_FACE_MISMATCH Redis failure subject_id=%s",
-            ErrorCode.REDIS_ERROR,
-            context.subject_id,
-        )
-        raise RuntimeError(ErrorCode.REDIS_ERROR) from exc
+        raise redis_failure("UDB_FACE_MISMATCH", exc) from exc
 
 
 # ============================================================================
@@ -184,7 +174,7 @@ def build_biometric_features(
     """
     Build all biometric features from payload with Redis-tracked patterns.
     
-    Works for ALL taxonomies: AUTH, WALLET, LOGIN, CONSENT
+    Works for ALL taxonomies: AUTH, WALLET, LOGIN
     
     Returns:
         dict with Redis-tracked feature counts

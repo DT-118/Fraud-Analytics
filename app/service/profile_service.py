@@ -4,7 +4,7 @@ profile_service.py
 Service layer for dynamic risk profile management.
 
 Responsibilities:
-  1. Map action_taxonomy → canonical service key
+  1. Map service → canonical service key
   2. Upsert the per-service rolling risk score (time-decayed EWMA) AND its
      independent escalation penalty for severe individual events
   3. Detect cross-service fraud patterns and set flag + reason
@@ -17,14 +17,14 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Optional
 from core.config_loader import HotConfig
-from core.constants import TAXONOMY_TO_SERVICE,VALID_SERVICES
+from core.constants import TAXONOMY_TO_SERVICE, SERVICE_TO_TAXONOMY, VALID_SERVICES
 from core.errors import ErrorCode
 from core.logger import logger
 from storage.profile_repo import (
     fetch_identity_profile,
     fetch_service_profiles,
+    fetch_service_subscriber_profiles,
     upsert_identity_profile,
-    fetch_service_subject_profiles,
     upsert_service_profile,
 )
 
@@ -106,8 +106,8 @@ def _detect_cross_service_flag(
 
 def update_risk_profile(
     db_connection,
-    subject_id: str,
-    action_taxonomy: str,
+    subscriber_id: str,
+    service: str,
     final_score: int,
     event_id: str,
     event_time: datetime,
@@ -116,21 +116,22 @@ def update_risk_profile(
     """
     Update both the per-service and composite identity risk profiles.
 
-    Called by the profile_updater Kafka consumer after a scored event arrives.
+    `service` is the lower-case value stored in the DB (auth / login / wallet).
     All DB writes happen within the caller's transaction scope.
     """
     try:
-        service = TAXONOMY_TO_SERVICE.get(action_taxonomy)
-        if not service:
-            logger.warning("[PROFILE] Unknown action_taxonomy=%s — skipping profile update",
-                           action_taxonomy)
+        service_key = TAXONOMY_TO_SERVICE.get(service)
+        if not service_key:
+            logger.warning("[PROFILE] Unknown service=%s — skipping profile update",
+                           service)
             return
 
         # Step 1: Update per-service profile (rolling + escalation) and get
         # the new EFFECTIVE score (rolling + escalation, capped at 100).
         service_update = upsert_service_profile(
             db_connection,
-            subject_id=subject_id,
+            subscriber_id=subscriber_id,
+            service_key=service_key,
             service=service,
             new_score=final_score,
             event_id=event_id,
@@ -141,26 +142,26 @@ def update_risk_profile(
 
         if service_update["escalation_score"] > 0:
             logger.info(
-                "[PROFILE] Escalation active subject_id=%s service=%s "
+                "[PROFILE] Escalation active subscriber_id=%s service=%s "
                 "rolling=%.2f escalation=%.2f effective=%.2f",
-                subject_id, service,
+                subscriber_id, service_key,
                 service_update["rolling_score"],
                 service_update["escalation_score"],
                 new_service_effective,
             )
 
         # Step 2: Fetch current state of all service profiles for cross-service check
-        service_profiles = fetch_service_profiles(db_connection, subject_id)
+        service_profiles = fetch_service_profiles(db_connection, subscriber_id)
 
         # Step 3: Detect cross-service fraud pattern
         cross_flag, cross_reason = _detect_cross_service_flag(
-            service_profiles, service, risk_level, reference_time=event_time
+            service_profiles, service_key, risk_level, reference_time=event_time
         )
 
         if cross_flag:
             logger.warning(
-                "[PROFILE] Cross-service flag raised subject_id=%s reason=%s",
-                subject_id, cross_reason,
+                "[PROFILE] Cross-service flag raised subscriber_id=%s reason=%s",
+                subscriber_id, cross_reason,
             )
 
         # Step 4: Build the latest EFFECTIVE score map for composite calculation.
@@ -170,54 +171,54 @@ def update_risk_profile(
         score_map: dict[str, float] = {
             p["service"]: p["effective_score"] for p in service_profiles
         }
-        score_map[service] = new_service_effective  # ensure we use the freshest value
+        score_map[service_key] = new_service_effective  # ensure we use the freshest value
 
         # Step 5: Upsert composite identity profile
         composite = upsert_identity_profile(
             db_connection,
-            subject_id=subject_id,
-            event_time= event_time,
+            subscriber_id=subscriber_id,
+            event_time=event_time,
             service_scores=score_map,
             cross_service_flag=cross_flag,
             cross_service_flag_reason=cross_reason,
         )
 
         logger.info(
-            "[PROFILE] Updated subject_id=%s service=%s service_effective=%.2f composite=%.2f cross_flag=%s",
-            subject_id, service, new_service_effective, composite, cross_flag,
+            "[PROFILE] Updated subscriber_id=%s service=%s service_effective=%.2f composite=%.2f cross_flag=%s",
+            subscriber_id, service_key, new_service_effective, composite, cross_flag,
         )
 
     except RuntimeError:
         raise
 
     except Exception as exc:
-        logger.exception("%s: update_risk_profile failed subject_id=%s",
-                         ErrorCode.INTERNAL_ERROR, subject_id)
+        logger.exception("%s: update_risk_profile failed subscriber_id=%s",
+                         ErrorCode.INTERNAL_ERROR, subscriber_id)
         raise RuntimeError(ErrorCode.INTERNAL_ERROR) from exc
 
 
-def get_risk_profile(db_connection, subject_id: str) -> Optional[dict]:
+def get_risk_profile(db_connection, subscriber_id: str) -> Optional[dict]:
     """
-    Retrieve the full risk profile for a subject_id.
+    Retrieve the full risk profile for a subscriber_id.
 
-    Returns None if no profile exists yet (subject has not been scored).
+    Returns None if no profile exists yet (subscriber has not been scored).
     Response shape:
       {
-        "subject_id": ...,
+        "subscriber_id": ...,
         "identity_profile": { composite_score, service_scores, cross_service_flag, ... },
         "service_profiles": [ { service, rolling_score, escalation_score,
                                  effective_score, event_count, ... }, ... ],
       }
     """
     try:
-        identity = fetch_identity_profile(db_connection, subject_id)
-        services = fetch_service_profiles(db_connection, subject_id)
+        identity = fetch_identity_profile(db_connection, subscriber_id)
+        services = fetch_service_profiles(db_connection, subscriber_id)
 
         if identity is None and not services:
             return None
 
         return {
-            "subject_id":       subject_id,
+            "subscriber_id":       subscriber_id,
             "identity_profile": identity,
             "service_profiles": services,
         }
@@ -226,23 +227,27 @@ def get_risk_profile(db_connection, subject_id: str) -> Optional[dict]:
         raise
 
     except Exception as exc:
-        logger.exception("%s: get_risk_profile failed subject_id=%s",
-                         ErrorCode.INTERNAL_ERROR, subject_id)
+        logger.exception("%s: get_risk_profile failed subscriber_id=%s",
+                         ErrorCode.INTERNAL_ERROR, subscriber_id)
         raise RuntimeError(ErrorCode.INTERNAL_ERROR) from exc
 
 
-def get_service_subject_profiles(db_connection, service: str, page: int = 1, limit: int = 50) -> dict:
-    """
-    Service-wide roster: all subjects' risk profile rows for one service.
-    """
-    if service not in VALID_SERVICES:
+
+def get_service_subscriber_profiles(db_connection, service_key: str, page: int = 1, limit: int = 50) -> dict:
+    if service_key not in VALID_SERVICES:
         raise RuntimeError(ErrorCode.INVALID_REQUEST)
 
     try:
-        return fetch_service_subject_profiles(db_connection, service=service, page=page, limit=limit)
+        result = fetch_service_subscriber_profiles(
+            db_connection,
+            service=SERVICE_TO_TAXONOMY[service_key],
+            page=page, limit=limit,
+        )
+        result["service"] = service_key     # keep the response shape for the frontend
+        return result
     except RuntimeError:
         raise
     except Exception as exc:
-        logger.exception("%s: get_service_subject_profiles failed service=%s",
-                         ErrorCode.INTERNAL_ERROR, service)
+        logger.exception("%s: get_service_subscriber_profiles failed service=%s",
+                         ErrorCode.INTERNAL_ERROR, service_key)
         raise RuntimeError(ErrorCode.INTERNAL_ERROR) from exc

@@ -4,8 +4,9 @@ core/email_sender.py
 Sends transactional emails over SMTP (stdlib only, no new dependencies).
 Env: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM.
 
-This file has functions for sending email in these scenarios : email verification with mailed otp, to email the password reset link, success message 
-after resseting password successfully
+Emails: signup OTP, password-reset link, password-changed notice (to the
+user who reset), registration approved, registration rejected, and the
+new-registration alert to the superadmin.
 """
 
 import html
@@ -105,5 +106,56 @@ def send_password_changed_email(to_email: str, name: str) -> None:
         f"Hi {name or 'there'},\n\n"
         "Your password was just changed. If this was not you, contact support "
         "immediately."
+    )
+    _send(msg)
+
+
+def send_registration_approved_email(
+    to_email: str, name: str, role: str, login_url: str
+) -> None:
+    msg = EmailMessage()
+    msg["Subject"] = "Your registration has been approved"
+    msg["From"] = _sender()
+    msg["To"] = to_email
+    msg.set_content(
+        f"Hi {name or 'there'},\n\n"
+        f"Your registration has been approved. Your role is {role}.\n\n"
+        f"You can log in here: {login_url}\n"
+    )
+    _send(msg)
+
+
+def send_registration_rejected_email(
+    to_email: str, name: str, reason: str | None
+) -> None:
+    msg = EmailMessage()
+    msg["Subject"] = "Your registration was not approved"
+    msg["From"] = _sender()
+    msg["To"] = to_email
+    body = (
+        f"Hi {name or 'there'},\n\n"
+        "Your registration was not approved.\n"
+    )
+    if reason:
+        body += f"\nReason: {reason}\n"
+    body += "\nIf you think this is a mistake, please contact your administrator.\n"
+    msg.set_content(body)
+    _send(msg)
+
+
+def send_new_registration_email(
+    to_email: str, applicant_name: str, applicant_username: str,
+    applicant_email: str, review_url: str,
+) -> None:
+    msg = EmailMessage()
+    msg["Subject"] = "New registration awaiting approval"
+    msg["From"] = _sender()
+    msg["To"] = to_email
+    msg.set_content(
+        "A new user has registered and is waiting for your approval.\n\n"
+        f"Name:     {applicant_name}\n"
+        f"Username: {applicant_username}\n"
+        f"Email:    {applicant_email}\n\n"
+        f"Review it here: {review_url}\n"
     )
     _send(msg)

@@ -12,12 +12,11 @@ from __future__ import annotations
 # ---------------------------------------------------------------------------
 # Service taxonomy
 # ---------------------------------------------------------------------------
-# Incoming action_taxonomy values map to the canonical service name used by
+# Incoming service values map to the canonical service name used by
 # rules, scoring, profiles, persistence, and configuration.
 TAXONOMY_TO_SERVICE: dict[str, str] = {
     "auth": "AUTH",
     "login": "LOGIN",
-    "consent": "CONSENT",
     "wallet": "WALLET",
 }
 
@@ -31,7 +30,7 @@ VALID_SERVICES = frozenset(TAXONOMY_TO_SERVICE.values())
 
 # Allowed sub-methods per taxonomy. A taxonomy not listed here accepts none.
 VALID_SUB_METHODS: dict[str, frozenset[str]] = {
-    "auth": frozenset({"pin", "wallet"}),   # put the auth team's real list here, lowercase
+    "auth": frozenset({"pin", "wallet","face"}),
 }
 
 # ---------------------------------------------------------------------------
@@ -48,31 +47,11 @@ RISK_LEVELS_SET = frozenset(RISK_LEVELS)
 # ---------------------------------------------------------------------------
 
 VALID_ACTOR_TYPES = frozenset(
-    {"citizen", "resident", "visitor", "agent", "admin", "service", "system"}
+    {"citizen", "resident", "visitor", "agent", "admin", "system"}
 )
 
-VALID_ROLES = frozenset(
-    {
-        "CITIZEN",
-        "RESIDENT",
-        "VISITOR",
-        "AGENT",
-        "ADMIN",
-        "SYSTEM",
-    }
-)
-
-# actor_type -> canonical role vocabulary (used when `role` is missing/default).
-# "service" is deliberately NOT mapped: mapping it to SYSTEM would silently
-# suppress every rule (SYSTEM has __all__: 0.0) for events that never did before.
-ACTOR_TYPE_TO_ROLE: dict[str, str] = {
-    "citizen":  "CITIZEN",
-    "resident": "RESIDENT",
-    "visitor":  "VISITOR",
-    "agent":    "AGENT",
-    "admin":    "ADMIN",
-    "system":   "SYSTEM",
-}
+# actor_type is stored and used as the subscriber type, upper-cased.
+VALID_SUBSCRIBER_TYPES = frozenset(a.upper() for a in VALID_ACTOR_TYPES)
 
 VALID_ENVIRONMENTS = frozenset({"prod", "staging", "sandbox"})
 
@@ -80,4 +59,68 @@ VALID_ENVIRONMENTS = frozenset({"prod", "staging", "sandbox"})
 # ---------------------------------------------------------------------------
 # Application metadata
 # ---------------------------------------------------------------------------
-SERVICE_NAME = "fraud-detection-engine"
+SERVICE_NAME = "fraud-analytics"
+
+# ---------------------------------------------------------------------------
+# Portal (dashboard login) roles and registration status.
+# ---------------------------------------------------------------------------
+ROLE_SUPERADMIN = "SUPERADMIN"
+ROLE_ADMIN      = "ADMIN"
+ROLE_REVIEWER   = "REVIEWER"
+
+PORTAL_ROLES      = frozenset({ROLE_SUPERADMIN, ROLE_ADMIN, ROLE_REVIEWER})
+ASSIGNABLE_ROLES  = frozenset({ROLE_ADMIN, ROLE_REVIEWER})   # superadmin can grant only these
+
+STATUS_PENDING  = "PENDING"
+STATUS_APPROVED = "APPROVED"
+STATUS_REJECTED = "REJECTED"
+
+
+# ---------------------------------------------------------------------------
+# Account e-mail delivery (portal_users.email_kind / portal_users.email_status).
+# ---------------------------------------------------------------------------
+EMAIL_KIND_REGISTRATION_ALERT = "REGISTRATION_ALERT"
+EMAIL_KIND_APPROVED           = "APPROVED"
+EMAIL_KIND_REJECTED           = "REJECTED"
+EMAIL_KINDS = frozenset({
+    EMAIL_KIND_REGISTRATION_ALERT, EMAIL_KIND_APPROVED, EMAIL_KIND_REJECTED,
+})
+
+EMAIL_STATUS_PENDING = "PENDING"
+EMAIL_STATUS_SENT    = "SENT"
+EMAIL_STATUS_FAILED  = "FAILED"
+EMAIL_STATUS_SKIPPED = "SKIPPED"   # registration alert that became moot before sending
+EMAIL_STATUSES = frozenset({
+    EMAIL_STATUS_PENDING, EMAIL_STATUS_SENT, EMAIL_STATUS_FAILED, EMAIL_STATUS_SKIPPED,
+})
+
+# ---------------------------------------------------------------------------
+# Event processing status (subscriber_events.status / event_failure_reason)
+# ---------------------------------------------------------------------------
+EVENT_STATUS_IN_PROGRESS = "IN_PROGRESS"
+EVENT_STATUS_SCORED      = "SCORED"
+EVENT_STATUS_FAILED      = "FAILED"
+
+# Background steps (subscriber_events.profile_update_status / baseline_update_status)
+STEP_IN_PROGRESS = "IN_PROGRESS"
+STEP_DONE        = "UPDATED"
+STEP_FAILED      = "FAILED"
+
+# Short, user-friendly reasons. Max 30 chars (column is VARCHAR(30)).
+REASON_REDIS      = "Redis was unavailable"
+REASON_DATABASE   = "Database was unavailable"
+REASON_RULES      = "Scoring rules failed"
+REASON_DECISION   = "Decision could not be saved"
+REASON_UNEXPECTED = "Unexpected error"
+
+FAILURE_REASONS = frozenset({
+    REASON_REDIS, REASON_DATABASE, REASON_RULES,
+    REASON_DECISION, REASON_UNEXPECTED,
+})
+
+# ---------------------------------------------------------------------------
+# Shadow scoring and baseline behavior anomaly detection
+# ---------------------------------------------------------------------------
+SHADOW_BASELINE_SCORING = True
+SHADOW_PROFILE_AMPLIFIER = True
+BASELINE_RULE_ID = "BASELINE_BEHAVIOR_ANOMALY"

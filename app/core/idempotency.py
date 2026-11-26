@@ -8,14 +8,8 @@ The guard uses Redis SET with NX + EX as an atomic check-and-set operation:
 The per-service TTL is loaded from:
     config/idempotency_ttl_config.yaml
 
-The database unique constraint on fraud_decisions.event_id remains the durable
-safety net for duplicate persistence.
-
-Important production behavior:
-    Redis failure currently fails open so a Redis outage does not stop fraud
-    scoring. This is an availability-first decision. It is not a guarantee
-    that duplicate feature/profile side effects cannot occur during a Redis
-    outage; the durable database constraint only protects persistence.
+The database unique constraint on subscriber_events.event_id primary key + ON CONFLICT DO NOTHING
+remains the durable safety net for duplicate persistence.
 
 """
 
@@ -37,11 +31,11 @@ _IDEMPOTENCY_CONFIG = HotConfig(
 )
 
 
-def _get_ttl(action_taxonomy: str | None) -> int:
+def _get_ttl(service: str | None) -> int:
     """
-    Resolve the idempotency TTL for an incoming action taxonomy.
+    Resolve the idempotency TTL for an incoming service.
 
-    Unknown or missing taxonomies use the configured `default` TTL. The
+    Unknown or missing services use the configured `default` TTL. The
     resulting TTL must be positive because Redis EX requires a positive
     expiration.
 
@@ -54,7 +48,7 @@ def _get_ttl(action_taxonomy: str | None) -> int:
     if not isinstance(ttl_config, dict):
         raise ValueError("idempotency ttl_seconds must be a mapping")
 
-    service = TAXONOMY_TO_SERVICE.get(action_taxonomy or "", "default")
+    service = TAXONOMY_TO_SERVICE.get(service or "", "default")
     configured_ttl = ttl_config.get(
         service,
         ttl_config.get("default", _DEFAULT_TTL_SECONDS),
@@ -85,14 +79,14 @@ def release_idempotency(event_id: str) -> None:
 
 def is_duplicate(
     event_id: str,
-    action_taxonomy: str | None = None,
+    service: str | None = None,
 ) -> bool:
     """
     Atomically check whether an event was already accepted for processing.
 
     Args:
         event_id: Stable upstream event identifier.
-        action_taxonomy: Incoming taxonomy used to select the service TTL.
+        service: Incoming service used to select the service TTL.
 
     Returns:
         True if the event was already seen.
@@ -102,14 +96,13 @@ def is_duplicate(
         ValueError: If event_id is empty or the configured TTL is invalid.
 
     Notes:
-        Redis failure intentionally fails open. The database unique constraint
-        is the durable duplicate safeguard, but Redis outages can still allow
-        duplicate feature/profile side effects before persistence is rejected.
+        On /v2/score, require_redis rejects with 503 while the breaker is open, so this fail-open path only matters if Redis dies mid-request. 
+        The next Redis call then fails closed, and the DB primary key on subscriber_events.event_id remains the durable guarantee
     """
     if not isinstance(event_id, str) or not event_id.strip():
         raise ValueError("event_id must be a non-empty string")
 
-    ttl = _get_ttl(action_taxonomy)
+    ttl = _get_ttl(service)
     key = f"idempotency:{event_id}"
 
     try:

@@ -4,68 +4,56 @@ Database query repository for the fraud dashboard.
 Dashboard API return areas:
     1. Event Intelligence KPIs
        fetch_event_kpis()
-       Event volume, scoring coverage, duplicate count, service/source
-       distribution, exception-code statistics, and session statistics.
 
     2. Actions & Decisions
        fetch_action_stats()
-       Action counts, 24-hour risk trend, and API/Kafka source volume.
 
     3. Score Distribution
        fetch_score_distribution()
-       Score histogram and average scores by overall, service, and action.
+    
+    3b. Transaction Counts by Service
+       fetch_transaction_counts_by_service()
 
     4. Risk Band Analytics
        fetch_risk_band_stats()
-       Risk-level totals and distribution by service.
 
     5. Rules & Chains Analytics
        fetch_rules_stats()
-       Top triggered rules, chain co-occurrence counts, and total chain
-       applications.
 
     6. IP Flags
        fetch_ip_threat_stats()
-       Flagged IP totals, affected event count, and flagged IP list.
 
     7. Sessions Panel
        fetch_sessions()
-       Session summary statistics and paginated session records.
 
     8. Cross-Service Flags
        fetch_cross_service_flag_stats()
-       Globally flagged-user totals, reason breakdown, and flagged users.
 
-    9. Per-User Action taken
-        fetch_user_action_outcomes()
-        Paginated action-outcome history for a single user
+    9. Actions Received (paginated)
+        fetch_user_actions()
 
     10. Transaction List
         fetch_transactions()
-        Paginated scored transactions.
 
     11. Transaction Drill-Down
         fetch_transaction_detail()
-        Decision, event payloads, session context, and user state for one event.
 
-    12. Role Analytics
-        fetch_role_stats()
-        Role event counts, average scores, risk/action distributions, and
-        block rates.
+    12. Subscriber Type Analytics
+        fetch_subscriber_type_stats()
 
 Backward-compatible route aliases:
     fetch_kpis()
     risk_trend_over_time()
-    fraud_type_stats()
+    service_stats()
     risk_classification_stats()
-    source_volume_stats()
 """
 
 from __future__ import annotations
 import os
 from typing import Optional
-from datetime import datetime
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from core.constants import VALID_SERVICES
 
 def _load_report_tz() -> str:
     name = (os.environ.get("REPORT_TIMEZONE") or "UTC").strip() or "UTC"
@@ -100,106 +88,83 @@ def _float(val, default=0.0) -> float:
 
 
 # =============================================================================
-# 1. EVENT INTELLIGENCE KPIs
+# 1. EVENT INTELLIGENCE KPIs and Failed events stats 
 # =============================================================================
 
 def fetch_event_kpis(db) -> dict:
     """
     Returns:
-      total_events_received      — all rows in fraud_events
-      total_events_scored        — all rows in fraud_decisions
-      duplicates_blocked         — received - scored (idempotency catch)
-      events_today               — fraud_events since midnight in REPORT_TIMEZONE
-      events_last_1h             — fraud_events in last 60 min
-      events_scored_per_minute   — decisions in last 60s / 60
-      unique_users               — distinct subject_ids in fraud_events
-      events_by_service          — {AUTH, LOGIN, CONSENT, WALLET: count}
+      total_events_received      — all rows in subscriber_events (every stored event)
+      events_scored              — status SCORED (decision saved)
+      events_failed              — status FAILED (failed before the decision)
+      events_in_progress         — status IN_PROGRESS
+      failed_by_reason           — [{reason, count}] for FAILED events
+      events_scored_per_second   — decisions per second, averaged over the last 60s
+      events_by_service          — {AUTH, LOGIN, WALLET: count}
       auth_events_by_method      — {pin, wallet, unspecified: count} (auth events only)
-      events_by_environment      — {prod, staging, sandbox: count}
-      events_by_source           — {API, KAFKA: count}
       events_with_exception_code — count where exception_code IS NOT NULL
       exception_code_breakdown   — [{code, count}]
-      events_in_same_session          — events that have a non-null session_id
-      unique_sessions            — distinct session_ids seen
+      profile_update_status      — {updated, failed, in_progress} among SCORED events
+      baseline_update_status     — {updated, failed, in_progress} among SCORED events
     """
     cur = db.cursor()
 
-    # total received vs scored
-    cur.execute("SELECT COUNT(*) FROM fraud_events")
+    # total events received
+    cur.execute("SELECT COUNT(*) FROM subscriber_events")
     total_received = _int(cur.fetchone()[0])
 
-    cur.execute("SELECT COUNT(*) FROM fraud_decisions")
-    total_scored = _int(cur.fetchone()[0])
+    # processing status for events_scored, events_failed, events_in_progress
+    cur.execute("SELECT status, COUNT(*) FROM subscriber_events GROUP BY status")
+    by_status = {row[0]: _int(row[1]) for row in cur.fetchall()}
 
-    # events today
+    # failed_by_reason — breakdown of failed events by reason
     cur.execute("""
-        SELECT COUNT(*) FROM fraud_events
-        WHERE created_at >= (DATE_TRUNC('day', NOW() AT TIME ZONE %s)) AT TIME ZONE %s
-    """, (_REPORT_TZ, _REPORT_TZ))
-    events_today = _int(cur.fetchone()[0])
-
-    # events last 1h
-    cur.execute("""
-        SELECT COUNT(*) FROM fraud_events
-        WHERE created_at > NOW() - INTERVAL '1 hour'
+        SELECT event_failure_reason, COUNT(*)
+        FROM subscriber_events
+        WHERE event_failure_reason IS NOT NULL
+        GROUP BY event_failure_reason
+        ORDER BY COUNT(*) DESC
     """)
-    events_last_1h = _int(cur.fetchone()[0])
+    failed_by_reason = [{"reason": row[0], "count": _int(row[1])} for row in cur.fetchall()]
 
-    # throughput (decisions per minute based on last 60s)
+    # Average throughput (events scored per second over the last 60 seconds)
     cur.execute("""
-        SELECT COUNT(*) FROM fraud_decisions
-        WHERE created_at > NOW() - INTERVAL '1 minute'
+        SELECT COUNT(*)
+        FROM event_decisions
+        WHERE created_at > NOW() - INTERVAL '60 seconds'
     """)
+
     recent = _int(cur.fetchone()[0])
-    events_scored_per_minute = recent
+    events_scored_per_second = round(recent / 60, 2)
 
-    # unique users
-    cur.execute("SELECT COUNT(DISTINCT subject_id) FROM fraud_events")
-    unique_users = _int(cur.fetchone()[0])
-
-    # by service (action_taxonomy is the service name)
+    # by service (service is the service name)
     cur.execute("""
-        SELECT UPPER(action_taxonomy), COUNT(*)
-        FROM fraud_events
-        GROUP BY UPPER(action_taxonomy)
+        SELECT UPPER(service), COUNT(*)
+        FROM subscriber_events
+        GROUP BY service
     """)
     events_by_service = {row[0]: _int(row[1]) for row in cur.fetchall()}
 
-    # by environment
-    cur.execute("""
-        SELECT environment, COUNT(*)
-        FROM fraud_events
-        GROUP BY environment
-    """)
-    events_by_environment = {row[0]: _int(row[1]) for row in cur.fetchall()}
-
-    # by source (from decisions — events table has no source col)
-    cur.execute("""
-        SELECT source, COUNT(*)
-        FROM fraud_decisions
-        GROUP BY source
-    """)
-    events_by_source = {row[0]: _int(row[1]) for row in cur.fetchall()}
-
     # authentication events by method 
     cur.execute("""
-        SELECT COALESCE(action_taxonomy_sub_method, 'unspecified'), COUNT(*)
-        FROM fraud_events
-        WHERE action_taxonomy = 'auth'
+        SELECT COALESCE(service_sub_method, 'unspecified'), COUNT(*)
+        FROM subscriber_events
+        WHERE service = 'auth'
         GROUP BY 1
     """)
     auth_events_by_method = {row[0]: _int(row[1]) for row in cur.fetchall()}
 
-    # exception codes
+    # events with exception codes
     cur.execute("""
-        SELECT COUNT(*) FROM fraud_events
+        SELECT COUNT(*) FROM subscriber_events
         WHERE exception_code IS NOT NULL
     """)
     events_with_exception_code = _int(cur.fetchone()[0])
 
+    # exception code breakdown
     cur.execute("""
         SELECT exception_code, COUNT(*) AS cnt
-        FROM fraud_events
+        FROM subscriber_events
         WHERE exception_code IS NOT NULL
         GROUP BY exception_code
         ORDER BY cnt DESC
@@ -209,37 +174,43 @@ def fetch_event_kpis(db) -> dict:
         for row in cur.fetchall()
     ]
 
-    # session presence
     cur.execute("""
-        SELECT COUNT(*) FROM fraud_events
-        WHERE session_id IS NOT NULL
+        SELECT
+            COUNT(*) FILTER (WHERE profile_update_status  = 'UPDATED'),
+            COUNT(*) FILTER (WHERE profile_update_status  = 'FAILED'),
+            COUNT(*) FILTER (WHERE profile_update_status  = 'IN_PROGRESS'),
+            COUNT(*) FILTER (WHERE baseline_update_status = 'UPDATED'),
+            COUNT(*) FILTER (WHERE baseline_update_status = 'FAILED'),
+            COUNT(*) FILTER (WHERE baseline_update_status = 'IN_PROGRESS')
+        FROM subscriber_events
+        WHERE status = 'SCORED'
     """)
-    events_in_same_session = _int(cur.fetchone()[0])
-
-    cur.execute("""
-        SELECT COUNT(DISTINCT session_id) FROM fraud_events
-        WHERE session_id IS NOT NULL
-    """)
-    unique_sessions = _int(cur.fetchone()[0])
+    row = cur.fetchone()
+    profile_update_status = {
+        "updated":     _int(row[0]),
+        "failed":      _int(row[1]),
+        "in_progress": _int(row[2]),
+    }
+    baseline_update_status = {
+        "updated":     _int(row[3]),
+        "failed":      _int(row[4]),
+        "in_progress": _int(row[5]),
+    }
 
     return {
         "total_events_received":      total_received,
-        "total_events_scored":        total_scored,
-        "duplicates_blocked":         max(0, total_received - total_scored),
-        "events_today":               events_today,
-        "events_last_1h":             events_last_1h,
-        "events_scored_per_minute":   events_scored_per_minute,
-        "unique_users":               unique_users,
+        "events_scored":              by_status.get("SCORED", 0),
+        "events_failed":              by_status.get("FAILED", 0),
+        "events_in_progress":         by_status.get("IN_PROGRESS", 0),
+        "failed_by_reason":           failed_by_reason,
+        "events_scored_per_second":   events_scored_per_second,
         "events_by_service":          events_by_service,
         "auth_events_by_method":      auth_events_by_method,
-        "events_by_environment":      events_by_environment,
-        "events_by_source":           events_by_source,
         "events_with_exception_code": events_with_exception_code,
         "exception_code_breakdown":   exception_code_breakdown,
-        "events_in_same_session":     events_in_same_session,
-        "unique_sessions":            unique_sessions,
+        "profile_update_status":      profile_update_status,
+        "baseline_update_status":     baseline_update_status,
     }
-
 
 # =============================================================================
 # 2. ACTIONS & DECISIONS
@@ -248,60 +219,38 @@ def fetch_event_kpis(db) -> dict:
 def fetch_action_stats(db) -> dict:
     """
     Returns:
-      total_action_outcomes_received — count
-      risk_trend             — [{hour, NORISK, LOW, MEDIUM, HIGH, CRITICAL}] last 24h
-      source_volume          — [{hour, api, kafka}] last 24h
+      total_action_outcomes_received, action_counts, action_counts_by_service  — count
     """
     cur = db.cursor()
 
     cur.execute("SELECT COUNT(*) FROM fraud_action_outcomes")
     total_action_outcomes_received = _int(cur.fetchone()[0])
 
-    # risk trend last 24h (hourly)
+    # Every distinct action received, with its count. Dynamic: a new service
+    # sending a new action name appears here with no code change.
     cur.execute("""
-        SELECT
-            DATE_TRUNC('hour', created_at AT TIME ZONE %s) AT TIME ZONE %s AS hour,
-            SUM(CASE WHEN risk_level = 'NORISK'   THEN 1 ELSE 0 END),
-            SUM(CASE WHEN risk_level = 'LOW'      THEN 1 ELSE 0 END),
-            SUM(CASE WHEN risk_level = 'MEDIUM'   THEN 1 ELSE 0 END),
-            SUM(CASE WHEN risk_level = 'HIGH'     THEN 1 ELSE 0 END),
-            SUM(CASE WHEN risk_level = 'CRITICAL' THEN 1 ELSE 0 END)
-        FROM fraud_decisions
-        WHERE created_at > NOW() - INTERVAL '24 hours'
-        GROUP BY 1
-        ORDER BY 1
-    """, (_REPORT_TZ, _REPORT_TZ))
-    risk_trend = [
-        {
-            "hour":     _isoformat(row[0]),
-            "NORISK":   _int(row[1]),
-            "LOW":      _int(row[2]),
-            "MEDIUM":   _int(row[3]),
-            "HIGH":     _int(row[4]),
-            "CRITICAL": _int(row[5]),
-        }
-        for row in cur.fetchall()
-    ]
+        SELECT action, COUNT(*)
+        FROM fraud_action_outcomes
+        GROUP BY action
+        ORDER BY COUNT(*) DESC, action
+    """)
+    action_counts = [{"action": r[0], "count": _int(r[1])} for r in cur.fetchall()]
 
+    # Same, split by service, since each service may use its own vocabulary.
     cur.execute("""
-    SELECT
-        DATE_TRUNC('hour', created_at AT TIME ZONE %s) AT TIME ZONE %s AS hour,
-        SUM(CASE WHEN source = 'API'   THEN 1 ELSE 0 END),
-        SUM(CASE WHEN source = 'KAFKA' THEN 1 ELSE 0 END)
-        FROM fraud_decisions
-        WHERE created_at > NOW() - INTERVAL '24 hours'
-        GROUP BY 1
-        ORDER BY 1
-    """, (_REPORT_TZ, _REPORT_TZ))
-    source_volume = [
-        {"hour": _isoformat(row[0]), "api": _int(row[1]), "kafka": _int(row[2])}
-        for row in cur.fetchall()
+        SELECT UPPER(service), action, COUNT(*)
+        FROM fraud_action_outcomes
+        GROUP BY service, action
+        ORDER BY service, COUNT(*) DESC, action
+    """)
+    action_counts_by_service = [
+        {"service": r[0], "action": r[1], "count": _int(r[2])} for r in cur.fetchall()
     ]
 
     return {
         "total_action_outcomes_received": total_action_outcomes_received,
-        "risk_trend":        risk_trend,
-        "source_volume":     source_volume,
+        "action_counts":                  action_counts,
+        "action_counts_by_service":       action_counts_by_service,
     }
 
 
@@ -312,77 +261,138 @@ def fetch_action_stats(db) -> dict:
 def fetch_score_distribution(db) -> dict:
     """
     Returns:
-      histogram        — [{bucket: "0-9", count}] in 10-point bands
       avg_score        — overall average final score
-      avg_score_by_service — {AUTH, LOGIN, CONSENT, WALLET: avg_score}
+      avg_score_by_service — {AUTH, LOGIN, WALLET: avg_score}
     """
     cur = db.cursor()
 
-    # histogram in 10-point bands
-    cur.execute("""
-        SELECT
-            FLOOR(score / 10) * 10 AS bucket_start,
-            COUNT(*) AS cnt
-        FROM fraud_decisions
-        GROUP BY bucket_start
-        ORDER BY bucket_start
-    """)
-    histogram = [
-        {
-            "bucket": f"{_int(row[0])}-{_int(row[0]) + 9}",
-            "count":  _int(row[1]),
-        }
-        for row in cur.fetchall()
-    ]
-
     # overall avg
-    cur.execute("SELECT AVG(score) FROM fraud_decisions")
+    cur.execute("SELECT AVG(score) FROM event_decisions")
     avg_score = round(_float(cur.fetchone()[0]), 2)
 
     # avg by service
     cur.execute("""
-        SELECT fraud_type, AVG(score)
-        FROM fraud_decisions
-        GROUP BY fraud_type
+        SELECT UPPER(service), AVG(score)
+        FROM event_decisions
+        GROUP BY service
     """)
     avg_score_by_service = {row[0]: round(_float(row[1]), 2) for row in cur.fetchall()}
 
     return {
-        "histogram":            histogram,
         "avg_score":            avg_score,
         "avg_score_by_service": avg_score_by_service,
     }
 
+# =============================================================================
+# 3b. TRANSACTION COUNTS BY SERVICE (7 days / 6 months / 1 year)
+# =============================================================================
+
+def _month_start(today: date, months_back: int) -> date:
+    """First day of the month that is `months_back` months before today's month."""
+    idx = today.year * 12 + (today.month - 1) - months_back
+    return date(idx // 12, idx % 12 + 1, 1)
+
+
+def fetch_transaction_counts_by_service(db) -> dict:
+    """
+    Scored transactions (event_decisions) per service as time series,
+    bucketed in REPORT_TIMEZONE. Empty buckets are zero-filled.
+
+    Returns:
+      last_7_days    — 7 daily points (today and the 6 days before)
+      last_6_months  — 6 monthly points (current month + previous 5)
+      last_1_year    — 12 monthly points (current month + previous 11)
+    Each point: {label, date, AUTH, LOGIN, WALLET, total}.
+    The current day / month is partial (counts so far).
+    """
+    tz = ZoneInfo(_REPORT_TZ)
+    today = datetime.now(tz).date()
+    services = sorted(VALID_SERVICES)
+
+    days = [today - timedelta(days=i) for i in range(6, -1, -1)]
+    months = [_month_start(today, i) for i in range(11, -1, -1)]   # oldest -> newest
+
+    daily_start = datetime.combine(days[0], time.min, tzinfo=tz)
+    monthly_start = datetime.combine(months[0], time.min, tzinfo=tz)
+
+    cur = db.cursor()
+
+    cur.execute("""
+        SELECT (created_at AT TIME ZONE %s)::date AS bucket, UPPER(service), COUNT(*)
+        FROM event_decisions
+        WHERE created_at >= %s
+        GROUP BY 1, 2
+    """, (_REPORT_TZ, daily_start))
+    daily = {(r[0], r[1]): _int(r[2]) for r in cur.fetchall()}
+
+    cur.execute("""
+        SELECT DATE_TRUNC('month', created_at AT TIME ZONE %s)::date AS bucket,
+               UPPER(service), COUNT(*)
+        FROM event_decisions
+        WHERE created_at >= %s
+        GROUP BY 1, 2
+    """, (_REPORT_TZ, monthly_start))
+    monthly = {(r[0], r[1]): _int(r[2]) for r in cur.fetchall()}
+
+    def _series(buckets, lookup, label_fmt):
+        points = []
+        for b in buckets:
+            counts = {s: lookup.get((b, s), 0) for s in services}
+            points.append({
+                "label": b.strftime(label_fmt),
+                "date":  b.isoformat(),
+                **counts,
+                "total": sum(counts.values()),
+            })
+        return points
+
+    def _period(granularity, points):
+        totals = {s: sum(p[s] for p in points) for s in services}
+        totals["total"] = sum(totals.values())
+        return {"granularity": granularity, "data": points, "totals": totals}
+
+    return {
+        "timezone": _REPORT_TZ,
+        "services": services,
+        "last_7_days":   _period("day",   _series(days, daily, "%d %b")),
+        "last_6_months": _period("month", _series(months[-6:], monthly, "%b %Y")),
+        "last_1_year":   _period("month", _series(months, monthly, "%b %Y")),
+    }
 
 # =============================================================================
 # 4. RISK BAND ANALYTICS
 # =============================================================================
 
+
 def fetch_risk_band_stats(db) -> dict:
     """
     Returns:
-      risk_counts          — {NORISK, LOW, MEDIUM, HIGH, CRITICAL: count}
-      risk_by_service      — [{service, NORISK, LOW, MEDIUM, HIGH, CRITICAL}]
+      risk_counts           — {NORISK, LOW, MEDIUM, HIGH, CRITICAL: count}
+      risk_by_service       — [{service, NORISK, LOW, MEDIUM, HIGH, CRITICAL}]
+      risk_trend            — [{hour, NORISK, LOW, MEDIUM, HIGH, CRITICAL}] last 24h,
+                              all services combined; only hours that had events
+      risk_trend_by_service — [{service, trend: [{hour, NORISK, LOW, MEDIUM, HIGH, CRITICAL}]}]
+                              last 24h per service; only hours that had events
     """
     cur = db.cursor()
 
     cur.execute("""
         SELECT risk_level, COUNT(*)
-        FROM fraud_decisions
+        FROM event_decisions
         GROUP BY risk_level
     """)
     risk_counts = {row[0]: _int(row[1]) for row in cur.fetchall()}
 
     cur.execute("""
         SELECT
-            fraud_type,
+            UPPER(service),
             SUM(CASE WHEN risk_level = 'NORISK'   THEN 1 ELSE 0 END),
             SUM(CASE WHEN risk_level = 'LOW'      THEN 1 ELSE 0 END),
             SUM(CASE WHEN risk_level = 'MEDIUM'   THEN 1 ELSE 0 END),
             SUM(CASE WHEN risk_level = 'HIGH'     THEN 1 ELSE 0 END),
             SUM(CASE WHEN risk_level = 'CRITICAL' THEN 1 ELSE 0 END)
-        FROM fraud_decisions
-        GROUP BY fraud_type
+        FROM event_decisions
+        GROUP BY service
     """)
     risk_by_service = [
         {
@@ -396,11 +406,55 @@ def fetch_risk_band_stats(db) -> dict:
         for row in cur.fetchall()
     ]
 
-    return {
-        "risk_counts":     risk_counts,
-        "risk_by_service": risk_by_service,
-    }
+    # risk trend last 24h (hourly). One query grouped by (service, hour);
+    # the all-services trend is summed from it. Only hours that had events.
+    cur.execute("""
+        SELECT
+            UPPER(service),
+            DATE_TRUNC('hour', created_at AT TIME ZONE %s) AT TIME ZONE %s AS hour,
+            SUM(CASE WHEN risk_level = 'NORISK'   THEN 1 ELSE 0 END),
+            SUM(CASE WHEN risk_level = 'LOW'      THEN 1 ELSE 0 END),
+            SUM(CASE WHEN risk_level = 'MEDIUM'   THEN 1 ELSE 0 END),
+            SUM(CASE WHEN risk_level = 'HIGH'     THEN 1 ELSE 0 END),
+            SUM(CASE WHEN risk_level = 'CRITICAL' THEN 1 ELSE 0 END)
+        FROM event_decisions
+        WHERE created_at > NOW() - INTERVAL '24 hours'
+        GROUP BY 1, 2
+        ORDER BY 1, 2
+    """, (_REPORT_TZ, _REPORT_TZ))
 
+    bands = ("NORISK", "LOW", "MEDIUM", "HIGH", "CRITICAL")
+    trend_by_service: dict[str, list] = {}
+    overall_by_hour: dict = {}
+
+    for row in cur.fetchall():
+        svc, hour = row[0], row[1]
+        counts = [_int(v) for v in row[2:7]]
+
+        trend_by_service.setdefault(svc, []).append(
+            {"hour": _isoformat(hour), **dict(zip(bands, counts))}
+        )
+
+        acc = overall_by_hour.setdefault(hour, [0] * len(bands))
+        for i, c in enumerate(counts):
+            acc[i] += c
+
+    risk_trend = [
+        {"hour": _isoformat(hour), **dict(zip(bands, counts))}
+        for hour, counts in sorted(overall_by_hour.items())
+    ]
+
+    risk_trend_by_service = [
+        {"service": svc, "trend": points}
+        for svc, points in trend_by_service.items()
+    ]
+
+    return {
+        "risk_counts":           risk_counts,
+        "risk_by_service":       risk_by_service,
+        "risk_trend":            risk_trend,
+        "risk_trend_by_service": risk_trend_by_service,
+    }
 
 # =============================================================================
 # 5. RULES & CHAINS ANALYTICS
@@ -408,14 +462,12 @@ def fetch_risk_band_stats(db) -> dict:
 
 def fetch_rules_stats(db) -> dict:
     """
-    Unnests triggered_rules array and rule_weights JSONB to compute:
-      top_rules          — [{rule_id, trigger_count}] top 15, desc
-      chain_activations  — [{chain_reason, count}] — from rule_weights JSONB
-                           where a key has chain_reason set (stored as
-                           rule_weights->'RULE_ID'->>'chain_reason' pattern
-                           — we look for any decision where rule_weights
-                           contains a chain_reason marker)
-      total_chain_applications — sum of all chain fires ever
+    Returns:
+      top_rules                — [{rule_id, trigger_count}] top 15, descending
+      chain_activations        — [{chain, count}] distinct events per chain_reason,
+                                 read from rule_weights->RULE_ID->>'chain_reason'
+                                 (only the last chain_reason per rule is stored)
+      total_chain_applications — sum of all chain_activations counts
     """
     cur = db.cursor()
 
@@ -424,7 +476,7 @@ def fetch_rules_stats(db) -> dict:
         SELECT rule_id, COUNT(*) AS cnt
         FROM (
             SELECT UNNEST(triggered_rules) AS rule_id
-            FROM fraud_decisions
+            FROM event_decisions
         ) t
         GROUP BY rule_id
         ORDER BY cnt DESC
@@ -435,50 +487,23 @@ def fetch_rules_stats(db) -> dict:
         for row in cur.fetchall()
     ]
 
-    # Chain reasons are not stored separately in the current decision schema.
-    # Dashboard chain analytics therefore use known rule co-occurrences.
-    chain_definitions = [
-        ("NEW_DEVICE_WITH_FAILURES",         ["DEVICE_NEW_DEVICE_ALLOWANCE", "AUTH_CONSECUTIVE_FAILURES"]),
-        ("SHARED_DEVICE_BURST_WITH_FAILURES", ["DEVICE_SHARED_ACCOUNTS_BURST", "AUTH_CONSECUTIVE_FAILURES"]),
-        ("GEO_JUMP_NEW_DEVICE_WITH_IP_FAILURES", ["GEO_VELOCITY", "DEVICE_NEW_DEVICE_ALLOWANCE", "AUTH_IP_BRUTE_FORCE"]),
-        ("FLAGGED_IP_WITH_FAILURES",         ["IP_BLOCKLIST_MATCH", "AUTH_CONSECUTIVE_FAILURES"]),
-        ("FLAGGED_IP_NEW_DEVICE_GEO_JUMP",   ["IP_BLOCKLIST_MATCH", "DEVICE_NEW_DEVICE_ALLOWANCE", "GEO_VELOCITY"]),
-        ("LIVENESS_SPOOF_NEW_DEVICE",        ["BIOMETRIC_SPOOF_DETECTED", "DEVICE_NEW_DEVICE_ALLOWANCE", "AUTH_CONSECUTIVE_FAILURES"]),
-        ("SHARED_DEVICE_CONSENT_SPIKE",      ["DEVICE_SHARED_ACCOUNTS", "CONSENT_GRANT_VELOCITY"]),
-        ("FLAGGED_IP_CONSENT_SPIKE",         ["IP_BLOCKLIST_MATCH", "CONSENT_GRANT_VELOCITY"]),
-        ("SHARED_DEVICE_DOC_FAILURES",       ["DEVICE_SHARED_ACCOUNTS", "LOGIN_DOCUMENT_UDB_MISMATCH"]),
-        ("FLAGGED_IP_FACE_MISMATCH",         ["IP_BLOCKLIST_MATCH", "UDB_FACE_MISMATCH"]),
-        ("SHARED_DEVICE_PROVISION_BURST",    ["DEVICE_SHARED_ACCOUNTS", "WALLET_PROVISION_VELOCITY"]),
-        ("FLAGGED_IP_SHARE_BURST",           ["IP_BLOCKLIST_MATCH", "WALLET_SHARE_VELOCITY"]),
-        ("FLAGGED_IP_SHARED_DEVICE_COMBINED_BURST", ["IP_BLOCKLIST_MATCH", "DEVICE_SHARED_ACCOUNTS", "WALLET_PROVISION_SHARE_BURST"]),
-        ("BASELINE_DEVIATION_WITH_FAILURES", ["BASELINE_BEHAVIOR_ANOMALY", "AUTH_CONSECUTIVE_FAILURES"]),
-        ("BASELINE_DEVIATION_NEW_DEVICE",    ["BASELINE_BEHAVIOR_ANOMALY", "DEVICE_NEW_DEVICE_ALLOWANCE"]),
-        ("BASELINE_DEVIATION_CONSENT_SPIKE",  ["BASELINE_BEHAVIOR_ANOMALY", "CONSENT_GRANT_VELOCITY"]),
-        ("BASELINE_DEVIATION_DOC_FAILURES",   ["BASELINE_BEHAVIOR_ANOMALY", "LOGIN_DOCUMENT_UDB_MISMATCH"]),
-        ("BASELINE_DEVIATION_PROVISION_BURST",["BASELINE_BEHAVIOR_ANOMALY", "WALLET_PROVISION_VELOCITY"]),
-        ("SHARED_DEVICE_BURST_CONSENT_SPIKE",   ["DEVICE_SHARED_ACCOUNTS_BURST", "CONSENT_GRANT_VELOCITY"]),
-        ("SHARED_DEVICE_BURST_DOC_FAILURES",    ["DEVICE_SHARED_ACCOUNTS_BURST", "LOGIN_DOCUMENT_UDB_MISMATCH"]),
-        ("SHARED_DEVICE_BURST_PROVISION_BURST", ["DEVICE_SHARED_ACCOUNTS_BURST", "WALLET_PROVISION_VELOCITY"]),
-        ("FLAGGED_IP_SHARED_DEVICE_BURST_COMBINED_BURST", ["IP_BLOCKLIST_MATCH", "DEVICE_SHARED_ACCOUNTS_BURST", "WALLET_PROVISION_SHARE_BURST"]),
+    # Chain reasons are stored per rule inside rule_weights JSONB
+    # ({RULE_ID: {weight, chain_multiplier, chain_reason, ...}}).
+    # Count distinct events per chain_reason.
+    cur.execute("""
+        SELECT w.value->>'chain_reason' AS chain,
+               COUNT(DISTINCT d.event_id) AS cnt
+        FROM event_decisions d
+        CROSS JOIN LATERAL jsonb_each(d.rule_weights) AS w
+        WHERE jsonb_typeof(w.value) = 'object'
+          AND w.value->>'chain_reason' IS NOT NULL
+        GROUP BY 1
+        ORDER BY cnt DESC
+    """)
+    chain_activations = [
+        {"chain": row[0], "count": _int(row[1])} for row in cur.fetchall()
     ]
-
-    chain_activations = []
-    total_chain_applications = 0
-
-    for chain_name, rule_ids in chain_definitions:
-        # count decisions where ALL rules in the chain fired
-        placeholders = " AND ".join([
-            f"triggered_rules @> ARRAY[%s]::text[]" for _ in rule_ids
-        ])
-        cur.execute(
-            f"SELECT COUNT(*) FROM fraud_decisions WHERE {placeholders}",
-            rule_ids,
-        )
-        count = _int(cur.fetchone()[0])
-        chain_activations.append({"chain": chain_name, "count": count})
-        total_chain_applications += count
-
-    chain_activations.sort(key=lambda x: x["count"], reverse=True)
+    total_chain_applications = sum(c["count"] for c in chain_activations)
 
     return {
         "top_rules":                top_rules,
@@ -504,16 +529,17 @@ def fetch_ip_threat_stats(db) -> dict:
     total_flagged_ips = _int(cur.fetchone()[0])
 
     cur.execute("""
-        SELECT COUNT(*) FROM fraud_decisions
-        WHERE COALESCE(features->>'ip_is_flagged', '0') = '1'
+        SELECT COUNT(*) FROM event_decisions
+        WHERE features->>'ip_is_flagged' = '1'
     """)
     events_from_flagged_ips = _int(cur.fetchone()[0])
 
     cur.execute("""
-        SELECT src_ip, flag_reason, flagged_at, flagged_by
-        FROM ip_reputation
-        WHERE is_active = TRUE
-        ORDER BY flagged_at DESC
+        SELECT i.src_ip, i.flag_reason, i.flagged_at, u.email
+        FROM ip_reputation i
+        JOIN portal_users u ON u.id = i.flagged_by
+        WHERE i.is_active = TRUE
+        ORDER BY i.flagged_at DESC
     """)
     flagged_ip_list = [
         {
@@ -545,7 +571,7 @@ def fetch_sessions(db, page: int = 1, limit: int = 20) -> dict:
         sessions_with_critical   — has_critical = true
         sessions_amplified       — high_event_count >= 2 OR has_critical
         avg_events_per_session
-      data: [{session_id, subject_id, event_count, high_event_count,
+      data: [{session_id, subscriber_id, event_count, high_event_count,
                has_critical, max_score, session_risk_level,
                first_event_at, last_event_at}]
       page / limit / total / total_pages
@@ -570,7 +596,7 @@ def fetch_sessions(db, page: int = 1, limit: int = 20) -> dict:
 
     cur.execute("""
         SELECT
-            session_id, subject_id, event_count, high_event_count,
+            session_id, subscriber_id, event_count, high_event_count,
             has_critical, max_score, session_risk_level,
             first_event_at, last_event_at
         FROM fraud_sessions
@@ -581,7 +607,7 @@ def fetch_sessions(db, page: int = 1, limit: int = 20) -> dict:
     data = [
         {
             "session_id":        row[0],
-            "subject_id":        row[1],
+            "subscriber_id":        row[1],
             "event_count":       _int(row[2]),
             "high_event_count":  _int(row[3]),
             "has_critical":      bool(row[4]),
@@ -617,19 +643,19 @@ def fetch_cross_service_flag_stats(db) -> dict:
     Returns:
       total_flagged_users      — users with cross_service_flag = true
       reason_breakdown         — [{reason, count}]
-      flagged_users            — [{subject_id, composite_score, reason, flagged_at}]
+      flagged_users            — [{subscriber_id, composite_score, reason, flagged_at}]
     """
     cur = db.cursor()
 
     cur.execute("""
-        SELECT COUNT(*) FROM user_identity_risk_profile
+        SELECT COUNT(*) FROM subscriber_identity_risk_profile
         WHERE cross_service_flag = TRUE
     """)
     total_flagged_users = _int(cur.fetchone()[0])
 
     cur.execute("""
         SELECT cross_service_flag_reason, COUNT(*) AS cnt
-        FROM user_identity_risk_profile
+        FROM subscriber_identity_risk_profile
         WHERE cross_service_flag = TRUE
         GROUP BY cross_service_flag_reason
         ORDER BY cnt DESC
@@ -640,15 +666,15 @@ def fetch_cross_service_flag_stats(db) -> dict:
     ]
 
     cur.execute("""
-        SELECT subject_id, composite_score,
+        SELECT subscriber_id, composite_score,
                cross_service_flag_reason, cross_service_flag_at
-        FROM user_identity_risk_profile
+        FROM subscriber_identity_risk_profile
         WHERE cross_service_flag = TRUE
         ORDER BY composite_score DESC
     """)
     flagged_users = [
         {
-            "subject_id":      row[0],
+            "subscriber_id":      row[0],
             "composite_score": _float(row[1]),
             "reason":          row[2],
             "flagged_at":      _isoformat(row[3]),
@@ -665,56 +691,84 @@ def fetch_cross_service_flag_stats(db) -> dict:
 
 
 # =============================================================================
-# 9. PER-USER ACTION OUTCOMES
+# 9. ACTIONS RECEIVED (paginated)
 # =============================================================================
 
-def fetch_user_action_outcomes(db, subject_id: str, page: int = 1, limit: int = 20) -> dict:
+def fetch_actions(
+    db,
+    page: int = 1,
+    limit: int = 20,
+    subscriber_id: Optional[str] = None,   # exact match
+    event_id: Optional[str] = None,        # exact match
+    action: Optional[str] = None,          # exact match, as stored
+    service: Optional[str] = None,
+) -> dict:
     """
-    Paginated list of every action actually applied for a subject, newest
-    first. Queries fraud_action_outcomes directly by subject_id — no join
-    back through fraud_events/fraud_decisions needed now that subject_id is
-    stored on the outcomes row itself.
+    One paginated, filterable list of every action actually applied by an
+    originating service, newest first. Queries fraud_action_outcomes directly;
+    subscriber_id and service are stored on the row itself, so no join is needed.
 
     Returns:
-      data — [{id, event_id, service, action, created_at}]
+      data — [{event_id, subscriber_id, service, action, created_at}]
       page / limit / total / total_pages
+      filters_applied
+    total / total_pages are the filtered row count and drive pagination.
     """
     cur = db.cursor()
     offset = (page - 1) * limit
 
-    cur.execute(
-        "SELECT COUNT(*) FROM fraud_action_outcomes WHERE subject_id = %s",
-        (subject_id,),
-    )
+    where: list[str] = []
+    params: list = []
+
+    if subscriber_id:
+        where.append("subscriber_id = %s")
+        params.append(subscriber_id)
+    if event_id:
+        where.append("event_id = %s")
+        params.append(event_id)
+    if action:
+        where.append("action = %s")
+        params.append(action)
+    if service:
+        where.append("service = %s")
+        params.append(service.lower())
+
+    where_sql = f"WHERE {' AND '.join(where)}" if where else ""
+
+    cur.execute(f"SELECT COUNT(*) FROM fraud_action_outcomes {where_sql}", params)
     total = _int(cur.fetchone()[0])
 
-    cur.execute("""
-        SELECT id, event_id, service, action, created_at, updated_at
+    cur.execute(f"""
+        SELECT event_id, subscriber_id, UPPER(service), action, created_at
         FROM fraud_action_outcomes
-        WHERE subject_id = %s
-        ORDER BY created_at DESC
+        {where_sql}
+        ORDER BY created_at DESC, event_id
         LIMIT %s OFFSET %s
-    """, (subject_id, limit, offset))
+    """, params + [limit, offset])
 
     data = [
         {
-            "id":         str(row[0]),
-            "event_id":   str(row[1]),
-            "service":    row[2],
-            "action":     row[3],
-            "created_at": _isoformat(row[4]),
-            "updated_at": _isoformat(row[5]),
+            "event_id":      str(row[0]),
+            "subscriber_id": str(row[1]),
+            "service":       row[2],
+            "action":        row[3],
+            "created_at":    _isoformat(row[4]),
         }
         for row in cur.fetchall()
     ]
 
     return {
-        "subject_id":  subject_id,
         "data":        data,
         "page":        page,
         "limit":       limit,
         "total":       total,
         "total_pages": (total + limit - 1) // limit,
+        "filters_applied": {
+            "subscriber_id": subscriber_id,
+            "event_id":      event_id,
+            "action":        action,
+            "service":       service,
+        },
     }
 
 # =============================================================================
@@ -725,103 +779,104 @@ def fetch_transactions(
     db,
     page: int = 1,
     limit: int = 20,
-    risk_level: Optional[str] = None,
+    status: Optional[str] = None,          # SCORED | IN_PROGRESS | FAILED | None = all
+    risk_level: Optional[str] = None,      # SCORED only
     service: Optional[str] = None,
-    subject_id: Optional[str] = None,   # search — exact match
-    date_from: Optional[datetime] = None,    # ISO date/datetime string
+    subscriber_id: Optional[str] = None,   # exact match
+    event_id: Optional[str] = None,        # exact match
+    date_from: Optional[datetime] = None,
     date_to: Optional[datetime] = None,
 ) -> dict:
     """
-    Paginated + filterable list of fraud decisions, plus a summary block
-    that reflects the SAME filters (so the KPI tiles match what's on screen).
+    One paginated, filterable list of every event, newest first.
 
-    subject_id is a search-style filter, exact match.
+    response contains :
+        summary — total_events_received, events_scored, events_failed,
+                    events_in_progress
+        data — [{event_id, subscriber_id, service, event_failure_reason, score,
+                 risk_level, created_at}]
+
+    Base table is subscriber_events. event_decisions is LEFT JOINed, so
+    score / risk_level are only filled for SCORED events and event_failure_reason
+    is only filled for FAILED events.
+
+    summary is global (all events, same keys as fetch_event_kpis()) and does
+    not change with filters. total / total_pages are the filtered row count
+    and drive pagination.
     """
     cur = db.cursor()
     offset = (page - 1) * limit
 
-    # ---- Build WHERE clause once, reused for summary + count + page query ----
-    where_clauses = []
+    # ---- WHERE clause, built once and reused by summary + page query ----
+    where: list[str] = []
     params: list = []
 
+    if status:
+        where.append("e.status = %s")
+        params.append(status)
+        if status == "FAILED":
+            # lets the planner use the partial index idx_subscriber_events_failed
+            where.append("e.event_failure_reason IS NOT NULL")
     if risk_level:
-        where_clauses.append("d.risk_level = %s")
+        where.append("d.risk_level = %s")
         params.append(risk_level.upper())
-
     if service:
-        where_clauses.append("d.fraud_type = %s")
-        params.append(service.upper())
-
-    if subject_id:
-        where_clauses.append("d.subject_id = %s")
-        params.append(subject_id)
-
+        where.append("e.service = %s")
+        params.append(service.lower())
+    if subscriber_id:
+        where.append("e.subscriber_id = %s")
+        params.append(subscriber_id)
+    if event_id:
+        where.append("e.event_id = %s")
+        params.append(event_id)
     if date_from:
-        where_clauses.append("d.created_at >= %s")
+        where.append("e.created_at >= %s")
         params.append(date_from)
-
     if date_to:
-        where_clauses.append("d.created_at <= %s")
+        where.append("e.created_at <= %s")
         params.append(date_to)
 
-    where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+    where_sql = f"WHERE {' AND '.join(where)}" if where else ""
 
-    # ---- Total count (filtered) ----
-    cur.execute(f"""
-        SELECT COUNT(*)
-        FROM fraud_decisions d
-        {where_sql}
-    """, params)
-    total = _int(cur.fetchone()[0])
+    # The decisions join is only needed for counting when filtering by risk_level.
+    count_from = "FROM subscriber_events e"
+    if risk_level:
+        count_from += " LEFT JOIN event_decisions d ON d.event_id = e.event_id"
 
-    # ---- Summary (filtered, independent of pagination) ----
-    cur.execute(f"""
-        SELECT d.risk_level, COUNT(*)
-        FROM fraud_decisions d
-        {where_sql}
-        GROUP BY d.risk_level
-    """, params)
-    risk_counts = {row[0]: _int(row[1]) for row in cur.fetchall()}
-
-    cur.execute(f"""
-        SELECT COUNT(DISTINCT d.subject_id)
-        FROM fraud_decisions d
-        {where_sql}
-    """, params)
-    unique_users = _int(cur.fetchone()[0])
+    # ---- Summary: global status counts, NOT affected by filters ----
+    cur.execute("SELECT status, COUNT(*) FROM subscriber_events GROUP BY status")
+    by_status = {row[0]: _int(row[1]) for row in cur.fetchall()}
 
     summary = {
-        "critical_risk_events": risk_counts.get("CRITICAL", 0),
-        "high_risk_events":     risk_counts.get("HIGH", 0),
-        "medium_risk_events":   risk_counts.get("MEDIUM", 0),
-        "low_risk_events":      risk_counts.get("LOW", 0),
-        "norisk_events":        risk_counts.get("NORISK", 0),
-        "unique_users":         unique_users,
+        "total_events_received": sum(by_status.values()),
+        "events_scored":         by_status.get("SCORED", 0),
+        "events_failed":         by_status.get("FAILED", 0),
+        "events_in_progress":    by_status.get("IN_PROGRESS", 0),
     }
 
-    # ---- Paginated rows (filtered) ----
+    # ---- Filtered row count: drives pagination (total / total_pages) ----
+    cur.execute(f"SELECT COUNT(*) {count_from} {where_sql}", params)
+    total = _int(cur.fetchone()[0])
+    # ---- Page rows ----
     cur.execute(f"""
-        SELECT
-            d.event_id, d.subject_id, d.created_at,
-            d.fraud_type, d.source, d.score, d.risk_level,
-            COALESCE(a.action, 'UNKNOWN')
-        FROM fraud_decisions d
-        LEFT JOIN fraud_action_outcomes a ON a.event_id = d.event_id
+        SELECT e.event_id, e.subscriber_id, UPPER(e.service),
+               e.event_failure_reason, d.score, d.risk_level, e.created_at
+        FROM subscriber_events e
+        LEFT JOIN event_decisions d ON d.event_id = e.event_id
         {where_sql}
-        ORDER BY d.created_at DESC
+        ORDER BY e.created_at DESC
         LIMIT %s OFFSET %s
     """, params + [limit, offset])
 
     data = [
         {
-            "event_id":   str(row[0]),
-            "subject_id": row[1],
-            "created_at": row[2],
-            "service":    row[3],
-            "source":     row[4],
-            "score":      _int(row[5]),
-            "risk_level": row[6],
-            "action":     row[7],
+            "event_id":       str(row[0]),
+            "subscriber_id":  str(row[1]),
+            "service":        row[2],
+            "event_failure_reason": row[3],                                        # FAILED only
+            "score":          _int(row[4]) if row[4] is not None else None,  # SCORED only
+            "risk_level":     row[5],                                        # SCORED only
+            "created_at":     row[6],
         }
         for row in cur.fetchall()
     ]
@@ -834,14 +889,15 @@ def fetch_transactions(
         "total":       total,
         "total_pages": (total + limit - 1) // limit,
         "filters_applied": {
-            "risk_level": risk_level,
-            "service":    service,
-            "subject_id": subject_id,
-            "date_from":  date_from,
-            "date_to":    date_to,
+            "risk_level":    risk_level,
+            "status":        status,
+            "service":       service,
+            "subscriber_id": subscriber_id,
+            "event_id":      event_id,
+            "date_from":     date_from,
+            "date_to":       date_to,
         },
     }
-
 # =============================================================================
 # 11. TRANSACTION DRILL-DOWN (full journey for one event_id)
 # =============================================================================
@@ -851,59 +907,53 @@ def fetch_transaction_detail(db, event_id: str) -> dict:
     Full scoring pipeline for a single event:
       1. event_context      — everything received for this event
       2. features_extracted — every feature computed, and how many
-      3. rules_triggered    — each rule: base_weight -> chain (if any,
-                               with reason) -> role_modifier -> final
-                               weight contribution
-      4. scoring_breakdown  — raw_score -> + exception_score ->
-                               capped score -> x session_amplifier ->
-                               final_score -> risk_level
-      5. active_liveness_suggestion — only present when applicable
+      3. rules_triggered    — base_weight -> chain -> subscriber_type_modifier -> final
+      4. scoring_breakdown  — raw -> exception -> session amp -> profile amp -> final
+      5. active_liveness_suggestion — only when applicable
       6. action_outcome     — action actually applied, if recorded
     """
     cur = db.cursor()
 
     cur.execute("""
         SELECT
-            d.event_id,                          
-            e.subject_id,                         
-            d.fraud_type,                         
-            d.score,                              
-            d.risk_level,                         
-            d.triggered_rules,                    
-            d.rule_weights,                        
-            d.features,                           
-            d.exception_score,                     
-            d.session_amplifier,                  
-            d.active_liveness_suggestion,         
-            d.source,                              
-            d.config_version,                      
-            d.created_at,                          
-            d.role,                                
-            d.exception_code,                     
-            e.correlation_id,                     
-            e.transaction_id,                      
-            e.request_id,                          
-            e.emirates_id_hash,                    
-            e.actor_type,                          
-            e.actor_id,                            
-            e.action_taxonomy,                            
-            e.event_time,                          
-            e.session_id,                        
-            e.environment,                        
-            e.security_payload,                    
-            e.biometric_payload,                   
-            e.document_payload,                    
-            e.consent_payload,                     
-            e.wallet_payload,                      
-            a.action,                              
-            a.created_at,
-            a.updated_at,
-            e.biometric_method,
-            d.pre_profile_score,
-            d.profile_amplifier,
-            e.action_taxonomy_sub_method                           
-        FROM fraud_events e
-        LEFT JOIN fraud_decisions d ON d.event_id = e.event_id
+            d.event_id,                      -- 0
+            e.subscriber_id,                 -- 1
+            d.score,                         -- 2
+            d.risk_level,                    -- 3
+            d.triggered_rules,               -- 4
+            d.rule_weights,                  -- 5
+            d.features,                      -- 6
+            d.exception_score,               -- 7
+            d.session_amplifier,             -- 8
+            d.active_liveness_suggestion,    -- 9
+            d.config_version,                -- 10
+            d.created_at,                    -- 11
+            e.subscriber_type,               -- 12
+            e.exception_code,                -- 13
+            e.correlation_id,                -- 14
+            e.transaction_id,                -- 15
+            e.request_id,                    -- 16
+            e.service,                       -- 17
+            e.event_time,                    -- 18
+            e.session_id,                    -- 19
+            e.environment,                   -- 20
+            e.security_payload,              -- 21
+            e.biometric_payload,             -- 22
+            e.document_payload,              -- 23
+            e.wallet_payload,                -- 24
+            a.action,                        -- 25
+            a.created_at,                    -- 26
+            e.biometric_method,              -- 27
+            d.pre_profile_score,             -- 28
+            d.profile_amplifier,             -- 29
+            e.service_sub_method,            -- 30
+            e.success,                       -- 31
+            e.status,                        -- 32
+            e.event_failure_reason,          -- 33
+            e.profile_update_status,                -- 34
+            e.baseline_update_status                -- 35
+        FROM subscriber_events e
+        LEFT JOIN event_decisions d ON d.event_id = e.event_id
         LEFT JOIN fraud_action_outcomes a ON a.event_id = e.event_id
         WHERE e.event_id = %s
     """, (event_id,))
@@ -913,55 +963,54 @@ def fetch_transaction_detail(db, event_id: str) -> dict:
         return {"status": "EVENT_NOT_FOUND"}
 
     decision_exists = row[0] is not None
-    subject_id       = row[1]
-    service          = row[22]
-    triggered        = row[5] or []
-    rule_weights     = row[6] or {}
-    features         = row[7] or {}
-    security         = row[26] or {}
+    subscriber_id    = row[1]
+    service          = row[17]
+    triggered        = row[4] or []
+    rule_weights     = row[5] or {}
+    features         = row[6] or {}
+    security         = row[21] or {}
 
-    # ---- 1. Event context ----
     event_context = {
         "event_id":          str(row[0]) if row[0] else event_id,
-        "correlation_id":    row[16],
-        "transaction_id":    row[17],
-        "request_id":        row[18],
-        "subject_id":        subject_id,
-        "emirates_id_hash":  row[19],
-        "role":              row[14],
-        "exception_code":    row[15],
-        "actor_type":        row[20],
-        "actor_id":          row[21],
-        "action_taxonomy":   row[22],
-        "action_taxonomy_sub_method": row[37],
+        "correlation_id":    row[14],
+        "transaction_id":    row[15],
+        "request_id":        row[16],
+        "subscriber_id":     subscriber_id,
+        "subscriber_type":   row[12],
+        "exception_code":    row[13],
         "service":           service,
-        "event_time":        _isoformat(row[23]),
-        "session_id":        row[24],
-        "environment":       row[25],
-        "source":            row[11],
-        "config_version":    row[12],
+        "service_sub_method": row[30],
+        "event_time":        _isoformat(row[18]),
+        "session_id":        row[19],
+        "environment":       row[20],
+        "config_version":    row[10],
         "security_payload":  security,
-        "biometric_payload": row[27],
-        "document_payload":  row[28],
-        "consent_payload":   row[29],
-        "wallet_payload":    row[30],
-        "biometric_method":  row[34],
+        "biometric_payload": row[22],
+        "document_payload":  row[23],
+        "wallet_payload":    row[24],
+        "biometric_method":  row[27],
+        "success":           row[31],
+        "status":            row[32],
+        "event_failure_reason":    row[33],
+        "profile_update_status":    row[34],
+        "baseline_update_status":   row[35],
     }
 
     if not decision_exists:
-        return {"status": "DECISION_NOT_YET_AVAILABLE", "event_context": event_context}
+        status = "EVENT_FAILED" if row[32] == "FAILED" else "DECISION_NOT_YET_AVAILABLE"
+        return {"status": status, "event_context": event_context}
 
     # ---- 2. Features extracted ----
     features_extracted = {"count": len(features), "values": features}
 
-    # ---- 3. Rules triggered: base -> chain -> role modifier -> final ----
+    # ---- 3. Rules triggered: base -> chain -> subscriber_type_modifier -> final ----
     rules_triggered = []
     for rule_id in triggered:
         w = rule_weights.get(rule_id, {})
         base_weight      = w.get("base_weight", w.get("weight", 0))
         chain_multiplier = w.get("chain_multiplier")
         chain_reason     = w.get("chain_reason")
-        role_modifier    = w.get("role_modifier", 1.0)
+        subscriber_type_modifier = w.get("subscriber_type_modifier", 1.0)
         final_weight     = w.get("weight", 0)
         chain_applied    = chain_multiplier is not None
         weight_after_chain = (
@@ -979,36 +1028,36 @@ def fetch_transaction_detail(db, event_id: str) -> dict:
                     "weight_after_chain": weight_after_chain,
                 } if chain_applied else {"applied": False}
             ),
-            "role_modifier": {
-                "role":                       row[14],
-                "modifier":                   role_modifier,
-                "weight_after_role_modifier": final_weight,
+            "subscriber_type_modifier": {
+                "subscriber_type":            row[12],
+                "modifier":                   subscriber_type_modifier,
+                "weight_after_subscriber_type_modifier": final_weight,
             },
             "final_weight_contribution": final_weight,
         })
 
     # ---- 4. Scoring breakdown, in pipeline order ----
     raw_score          = sum(w.get("weight", 0) for w in rule_weights.values())
-    exception_score    = _float(row[8]) if row[8] is not None else None
-    session_amplifier  = _float(row[9]) if row[9] is not None else None
-    final_score        = _int(row[3])
+    exception_score    = _float(row[7]) if row[7] is not None else None
+    session_amplifier  = _float(row[8]) if row[8] is not None else None
+    final_score        = _int(row[2])
     score_after_exception = (
         max(0, min(100, int(raw_score + exception_score)))
         if exception_score is not None else None
     )
-    pre_profile_score = row[35]
-    profile_amp       = _float(row[36]) if row[36] is not None else None
+    pre_profile_score = row[28]
+    profile_amp       = _float(row[29]) if row[29] is not None else None
 
     scoring_breakdown = {
         "sum_of_rule_weights_raw_score": raw_score,
-        "exception_code":                row[15],
+        "exception_code":                row[13],
         "exception_score_added":         exception_score,
         "score_after_exception":         score_after_exception,
         "session_amplifier":             session_amplifier,
         "score_before_profile":          pre_profile_score,
         "profile_amplifier":             profile_amp,
         "final_score":                   final_score,
-        "risk_level":                    row[4],
+        "risk_level":                    row[3],
     }
 
     if exception_score is None or session_amplifier is None:
@@ -1027,69 +1076,64 @@ def fetch_transaction_detail(db, event_id: str) -> dict:
     }
 
     # ---- 5. Active liveness suggestion — only when present ----
-    if row[10]:
-        result["active_liveness_suggestion"] = row[10]
+    if row[9]:
+        result["active_liveness_suggestion"] = row[9]
 
     # ---- 6. Action outcome — attached if recorded ----
     result["action_outcome"] = (
-        {"action": row[31], "recorded_at": _isoformat(row[32]), "updated_at": _isoformat(row[33],)}
-        if row[31] else None
+        {"action": row[25], "recorded_at": _isoformat(row[26])}
+        if row[25] else None
     )
 
     return result
 
 # =============================================================================
-# 12. ROLE ANALYTICS
+# 12. SUBSCRIBER TYPE ANALYTICS
 # =============================================================================
 
-def fetch_role_stats(db) -> dict:
+def fetch_subscriber_type_stats(db) -> dict:
     """
     Returns:
-      role_event_counts     — {USER, AGENT, ADMIN, SYSTEM, null: count}
-      role_score_averages   — {role: avg_score}
-      role_risk_breakdown   — [{role, NORISK, LOW, MEDIUM, HIGH, CRITICAL}]
-      role_action_breakdown — [{role, ALLOW, MONITOR, FLAG, STEP_UP, BLOCK}]
-      role_block_rates      — [{role, total, blocked, block_rate_pct}]
+      subscriber_type_event_counts     — {CITIZEN, RESIDENT, VISITOR, AGENT, ADMIN, SYSTEM: count}
+      subscriber_type_score_averages   — {subscriber_type: avg_score}
+      subscriber_type_risk_breakdown   — [{subscriber_type, NORISK, LOW, MEDIUM, HIGH, CRITICAL}]
+      subscriber_type_action_breakdown — [{subscriber_type, total, actions, action_pct}]
     """
     cur = db.cursor()
 
-    # event counts per role
     cur.execute("""
-        SELECT
-            COALESCE(role, 'UNKNOWN') AS role,
-            COUNT(*) AS cnt
-        FROM fraud_decisions
-        GROUP BY role
+        SELECT e.subscriber_type, COUNT(*) AS cnt
+        FROM event_decisions d
+        JOIN subscriber_events e ON e.event_id = d.event_id
+        GROUP BY e.subscriber_type
         ORDER BY cnt DESC
     """)
-    role_event_counts = {row[0]: _int(row[1]) for row in cur.fetchall()}
+    event_counts = {row[0]: _int(row[1]) for row in cur.fetchall()}
 
-    # avg score per role
+    cur.execute("""
+        SELECT e.subscriber_type, ROUND(AVG(d.score)::numeric, 2)
+        FROM event_decisions d
+        JOIN subscriber_events e ON e.event_id = d.event_id
+        GROUP BY e.subscriber_type
+    """)
+    score_averages = {row[0]: _float(row[1]) for row in cur.fetchall()}
+
     cur.execute("""
         SELECT
-            COALESCE(role, 'UNKNOWN') AS role,
-            ROUND(AVG(score)::numeric, 2) AS avg_score
-        FROM fraud_decisions
-        GROUP BY role
+            e.subscriber_type,
+            SUM(CASE WHEN d.risk_level = 'NORISK'   THEN 1 ELSE 0 END),
+            SUM(CASE WHEN d.risk_level = 'LOW'      THEN 1 ELSE 0 END),
+            SUM(CASE WHEN d.risk_level = 'MEDIUM'   THEN 1 ELSE 0 END),
+            SUM(CASE WHEN d.risk_level = 'HIGH'     THEN 1 ELSE 0 END),
+            SUM(CASE WHEN d.risk_level = 'CRITICAL' THEN 1 ELSE 0 END)
+        FROM event_decisions d
+        JOIN subscriber_events e ON e.event_id = d.event_id
+        GROUP BY e.subscriber_type
+        ORDER BY e.subscriber_type
     """)
-    role_score_averages = {row[0]: _float(row[1]) for row in cur.fetchall()}
-
-    # risk level breakdown per role
-    cur.execute("""
-        SELECT
-            COALESCE(role, 'UNKNOWN') AS role,
-            SUM(CASE WHEN risk_level = 'NORISK'   THEN 1 ELSE 0 END),
-            SUM(CASE WHEN risk_level = 'LOW'      THEN 1 ELSE 0 END),
-            SUM(CASE WHEN risk_level = 'MEDIUM'   THEN 1 ELSE 0 END),
-            SUM(CASE WHEN risk_level = 'HIGH'     THEN 1 ELSE 0 END),
-            SUM(CASE WHEN risk_level = 'CRITICAL' THEN 1 ELSE 0 END)
-        FROM fraud_decisions
-        GROUP BY role
-        ORDER BY role
-    """)
-    role_risk_breakdown = [
+    risk_breakdown = [
         {
-            "role":     row[0],
+            "subscriber_type": row[0],
             "NORISK":   _int(row[1]),
             "LOW":      _int(row[2]),
             "MEDIUM":   _int(row[3]),
@@ -1099,60 +1143,33 @@ def fetch_role_stats(db) -> dict:
         for row in cur.fetchall()
     ]
 
-    # action breakdown per role
     cur.execute("""
-        SELECT
-            COALESCE(role, 'UNKNOWN') AS role,
-            SUM(CASE WHEN a.action = 'ALLOW'   THEN 1 ELSE 0 END),
-            SUM(CASE WHEN a.action = 'MONITOR' THEN 1 ELSE 0 END),
-            SUM(CASE WHEN a.action = 'FLAG'    THEN 1 ELSE 0 END),
-            SUM(CASE WHEN a.action = 'STEP_UP' THEN 1 ELSE 0 END),
-            SUM(CASE WHEN a.action = 'BLOCK'   THEN 1 ELSE 0 END)
-        FROM fraud_decisions d
+        SELECT e.subscriber_type, COALESCE(a.action, 'NO_ACTION'), COUNT(*)
+        FROM event_decisions d
+        JOIN subscriber_events e ON e.event_id = d.event_id
         LEFT JOIN fraud_action_outcomes a ON a.event_id = d.event_id
-        GROUP BY d.role
-        ORDER BY role
+        GROUP BY 1, 2
     """)
-    role_action_breakdown = [
-        {
-            "role":    row[0],
-            "ALLOW":   _int(row[1]),
-            "MONITOR": _int(row[2]),
-            "FLAG":    _int(row[3]),
-            "STEP_UP": _int(row[4]),
-            "BLOCK":   _int(row[5]),
-        }
-        for row in cur.fetchall()
-    ]
+    by_type: dict[str, dict[str, int]] = {}
+    for subscriber_type, action, cnt in cur.fetchall():
+        by_type.setdefault(subscriber_type, {})[action] = _int(cnt)
 
-    # block rates per role
-    cur.execute("""
-        SELECT
-            COALESCE(role, 'UNKNOWN') AS role,
-            COUNT(*) AS total,
-            SUM(CASE WHEN a.action = 'BLOCK' THEN 1 ELSE 0 END) AS blocked
-        FROM fraud_decisions d
-        LEFT JOIN fraud_action_outcomes a ON a.event_id = d.event_id
-        GROUP BY d.role
-        ORDER BY role
-    """)
-    role_block_rates = [
-        {
-            "role":           row[0],
-            "total":          _int(row[1]),
-            "blocked":        _int(row[2]),
-            "block_rate_pct": round(_int(row[2]) / max(_int(row[1]), 1) * 100, 2),
-        }
-        for row in cur.fetchall()
-    ]
-
+    action_breakdown = []
+    for subscriber_type in sorted(by_type):
+        actions = by_type[subscriber_type]
+        total = sum(actions.values())
+        action_breakdown.append({
+            "subscriber_type": subscriber_type,
+            "total": total,
+            "actions": actions,
+            "action_pct": {a: round(c / max(total, 1) * 100, 2) for a, c in actions.items()},
+        })
 
     return {
-        "role_event_counts":     role_event_counts,
-        "role_score_averages":   role_score_averages,
-        "role_risk_breakdown":   role_risk_breakdown,
-        "role_action_breakdown": role_action_breakdown,
-        "role_block_rates":      role_block_rates,
+        "subscriber_type_event_counts":     event_counts,
+        "subscriber_type_score_averages":   score_averages,
+        "subscriber_type_risk_breakdown":   risk_breakdown,
+        "subscriber_type_action_breakdown": action_breakdown,
     }
 
 
@@ -1166,20 +1183,16 @@ def fetch_kpis(db) -> dict:
 
 
 def risk_trend_over_time(db) -> list:
-    return fetch_action_stats(db)["risk_trend"]
+    return fetch_risk_band_stats(db)["risk_trend_by_service"]
 
 
-def fraud_type_stats(db) -> list:
+def service_stats(db) -> list:
     cur = db.cursor()
-    cur.execute("SELECT fraud_type, COUNT(*) FROM fraud_decisions GROUP BY fraud_type")
+    cur.execute("SELECT UPPER(service), COUNT(*) FROM event_decisions GROUP BY service")
     return [{"name": row[0], "value": _int(row[1])} for row in cur.fetchall()]
 
 
 def risk_classification_stats(db) -> list:
     cur = db.cursor()
-    cur.execute("SELECT risk_level, COUNT(*) FROM fraud_decisions GROUP BY risk_level")
+    cur.execute("SELECT risk_level, COUNT(*) FROM event_decisions GROUP BY risk_level")
     return [{"name": row[0], "value": _int(row[1])} for row in cur.fetchall()]
-
-
-def source_volume_stats(db) -> list:
-    return fetch_action_stats(db)["source_volume"]

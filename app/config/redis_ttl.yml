@@ -56,12 +56,6 @@ login:
   doc_fail_window: 900  # 900 seconds = 15 minutes
 
 
-consent:
-
-  # Recent consent grants used by CONSENT_GRANT_VELOCITY.
-  grant_window: 300  # 300 seconds = 5 minutes
-
-
 wallet:
 
   # Recent wallet provisions used by WALLET_PROVISION_VELOCITY.
@@ -73,7 +67,7 @@ wallet:
 
 device:
   # Sliding window for DEVICE_SHARED_ACCOUNTS; also the key's overall TTL.
-  device_subject_memory: 2592000  # 30 days
+  device_subscriber_memory: 2592000  # 30 days
 
-  # Sliding window for DEVICE_SHARED_ACCOUNTS_BURST. Must be <= device_subject_memory.
-  device_subject_burst_window: 3600  # 1 hour
+  # Sliding window for DEVICE_SHARED_ACCOUNTS_BURST. Must be <= device_subscriber_memory.
+  device_subscriber_burst_window: 3600  # 1 hour

@@ -112,7 +112,7 @@ def build_baseline_features(
         if standard_deviation < 0.001:
             continue
 
-        observed = feature_values.get(feature_name)
+        observed = feature_values.get(feature_name) # here where the matching feature value is retrieved from the current event's calculated feature values
         if observed is None or isinstance(observed, bool):
             continue
 

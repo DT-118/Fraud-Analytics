@@ -204,23 +204,12 @@ def _raise_rate_limit(
     )
 
 
-def check_rate_limit(request: Request) -> None:
-    """
-    FastAPI dependency enforcing the global per-API-key rate limit.
-
-    Redis failures fail open because rate limiting is a protective control and
-    should not make the scoring API unavailable when Redis itself is unhealthy.
-    """
-    api_key = request.headers.get("X-API-Key")
-    if not api_key:
-        # Authentication is normally evaluated before this dependency. Keep
-        # the fallback explicit for direct reuse/testing of this dependency.
-        api_key = "anonymous"
-
+def _enforce_global_limit(identity: str) -> None:
+    """Global sliding-window limit for one identity (API key or portal user)."""
     try:
         global_limit, _, window_seconds = _get_limits()
         now = int(time.time())
-        redis_key = f"rate:global:{_hash_api_key(api_key)}"
+        redis_key = f"rate:global:{_hash_api_key(identity)}"
 
         pipe = redis_client.pipeline()
         _queue_sliding_window(pipe, redis_key, now, window_seconds)
@@ -236,15 +225,22 @@ def check_rate_limit(request: Request) -> None:
     except HTTPException:
         raise
     except Exception as exc:
-        logger.warning(
-            "[RATE_LIMIT] Global check failed; allowing request: %s",
-            exc,
-        )
+        logger.warning("[RATE_LIMIT] Global check failed; allowing request: %s", exc)
+
+
+def check_rate_limit(request: Request) -> None:
+    """Scoring API: global limit per API key."""
+    _enforce_global_limit(request.headers.get("X-API-Key") or "anonymous")
+
+
+def check_user_rate_limit(user_id: str) -> None:
+    """Portal admin APIs: global limit per logged-in user."""
+    _enforce_global_limit(f"portal-user:{user_id}")
 
 
 def check_service_rate_limit(
     api_key: str,
-    action_taxonomy: str | None,
+    service: str | None,
 ) -> None:
     """
     Enforce the per-service limit after the request body has been parsed.
@@ -256,7 +252,7 @@ def check_service_rate_limit(
         api_key = "anonymous"
 
     service = TAXONOMY_TO_SERVICE.get(
-        action_taxonomy or "",
+        service or "",
         "default",
     )
 

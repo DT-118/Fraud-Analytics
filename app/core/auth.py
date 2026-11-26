@@ -1,8 +1,8 @@
 """
 API-key authentication dependency for protected FastAPI routes.
 
-The scoring API uses FRAUD_API_KEY. Administrative routes use their own
-FRAUD_ADMIN_KEY in admin_api.py and must not reuse the scoring key.
+The scoring API (/v2/score) and the service-action API (/v2/actions) use
+FRAUD_API_KEY. Portal and admin routes use Bearer JWT roles instead.
     - The API key is read when the application process starts.
     - A missing key is a startup/configuration error, not a per-request error.
     - Supplied keys are compared with secrets.compare_digest().

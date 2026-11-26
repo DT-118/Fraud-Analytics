@@ -8,15 +8,19 @@ import location without depending directly on the pool implementation.
 from storage.db_pool import (
     close_pool,
     get_db_connection,
+    pool_stats,
     pooled_connection,
     release_db_connection,
-    savepoint
+    savepoint,
+    warm_up_pool,
 )
 
 __all__ = [
-    "get_db_connection",
-    "release_db_connection",
-    "pooled_connection",
     "close_pool",
+    "get_db_connection",
+    "pool_stats",
+    "pooled_connection",
+    "release_db_connection",
     "savepoint",
+    "warm_up_pool",
 ]

@@ -12,11 +12,9 @@ from __future__ import annotations
 from pathlib import Path
 from core.config_loader import HotConfig
 from core.context import Context
-from core.errors import ErrorCode
-from core.logger import logger
 from rules.engine import is_rule_active
 from storage.redis_client import redis_client
-from storage.redis_utils import touch
+from storage.redis_utils import redis_failure, touch
 
 _CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
 
@@ -44,10 +42,10 @@ def build_document_udb_mismatch_feature(
             return 0
 
         payload = context.document_payload
-        if not payload or payload.document_udb_matched:
+        if not payload or payload.document_udb_matched is not False:
             return 0
 
-        redis_key = f"login:document:udb_matched:{context.subject_id}"
+        redis_key = f"login:document:udb_matched:{context.subscriber_id}"
         window_seconds = int(_redis_ttl()["login"]["doc_fail_window"])
 
         failure_count = redis_client.incr(redis_key)
@@ -56,12 +54,7 @@ def build_document_udb_mismatch_feature(
         return int(failure_count)
 
     except Exception as exc:
-        logger.exception(
-            "%s: LOGIN_DOCUMENT_UDB_MISMATCH Redis failure subject_id=%s",
-            ErrorCode.REDIS_ERROR,
-            context.subject_id,
-        )
-        raise RuntimeError(ErrorCode.REDIS_ERROR) from exc
+        raise redis_failure("LOGIN_DOCUMENT_UDB_MISMATCH", exc) from exc
 
 
 def build_login_features(

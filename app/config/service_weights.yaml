@@ -23,7 +23,6 @@ service_half_life:
   AUTH: 7       # 7 days
   LOGIN: 30    # 30 days
   WALLET: 14    # 14 days
-  CONSENT: 14   # 14 days
 
 # Fallback slow-tier half-life for a service without an explicit value.
 default_service_half_life_days: 7  # 7 days
@@ -37,7 +36,6 @@ burst:
     AUTH: 5       # 5 minutes
     LOGIN: 15    # 15 minutes
     WALLET: 10    # 10 minutes
-    CONSENT: 10   # 10 minutes
 
   # Fallback fast-tier half-life.
   default_half_life_minutes: 5  # 5 minutes
@@ -71,9 +69,8 @@ escalation:
 # renormalization.
 composite_weights:
   AUTH: 0.40
-  LOGIN: 0.25
-  WALLET: 0.25
-  CONSENT: 0.1
+  LOGIN: 0.30
+  WALLET: 0.30
 
 # When true, weights are renormalized across only services that have data for
 # the subject. This prevents a new subject with only one active service from

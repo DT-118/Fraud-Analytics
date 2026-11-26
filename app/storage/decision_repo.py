@@ -1,19 +1,19 @@
 from psycopg2.extras import Json
-from core.constants import TAXONOMY_TO_SERVICE
 from core.errors import ErrorCode
 from core.logger import logger
-
+from rules.engine import attach_rule_reasons
 
 
 def fetch_decision_for_event(db_connection, event_id: str) -> dict | None:
     """Rebuild the originally returned decision for an already-scored event."""
     sql = """
-        SELECT d.subject_id, d.score, d.risk_level, d.triggered_rules,
+        SELECT d.subscriber_id, d.score, d.risk_level, d.triggered_rules,
                d.rule_weights, d.features, d.active_liveness_suggestion,
                d.exception_score, d.session_amplifier,
-               e.correlation_id, e.transaction_id, e.biometric_method,d.pre_profile_score, d.profile_amplifier
-        FROM fraud_decisions d
-        JOIN fraud_events e ON e.event_id = d.event_id
+               e.correlation_id, e.transaction_id, e.biometric_method,
+               d.pre_profile_score, d.profile_amplifier
+        FROM event_decisions d
+        JOIN subscriber_events e ON e.event_id = d.event_id
         WHERE d.event_id = %s
     """
     try:
@@ -35,7 +35,7 @@ def fetch_decision_for_event(db_connection, event_id: str) -> dict | None:
         "transaction_id":    row[10],
         "biometric_method":  bool(row[11]),
         "features":          row[5] or {},
-        "triggered_rules":   list(row[3] or []),
+        "triggered_rules":   attach_rule_reasons(list(row[3] or [])),
         "rule_weights":      rule_weights,
         "score":             int(row[1]),
         "exception_score":   float(row[7]) if row[7] is not None else None,
@@ -46,60 +46,50 @@ def fetch_decision_for_event(db_connection, event_id: str) -> dict | None:
         "active_liveness_suggestion": row[6],
     }
 
-def insert_fraud_decision(
+def insert_event_decision(
     db_connection,
     context,
     decision_payload,
-    source: str,
     config_version: str,
 ):
     """
-    Persist the fraud decision outcome into the fraud_decisions table.
+    Persist the fraud decision outcome into the event_decisions table.
 
-    The unique event_id constraint makes the database write idempotent.
-    If the same event_id is processed twice, the second insert is ignored.
+    event_id is a FK to subscriber_events, so the event must be inserted first
+    (same transaction). The unique event_id makes the write idempotent.
+    exception_code is not stored here; it lives on subscriber_events.
     """
-    fraud_type = TAXONOMY_TO_SERVICE.get(context.action_taxonomy, "UNKNOWN")
-
     sql = """
-    INSERT INTO fraud_decisions (
-        event_id, fraud_type, subject_id,
-        emirates_id_hash, role, exception_code,
-        score, risk_level, policy_action, active_liveness_suggestion,
+    INSERT INTO event_decisions (
+        event_id, service, subscriber_id,
+        score, risk_level, active_liveness_suggestion,
         triggered_rules, rule_weights, features,
         exception_score, session_amplifier,
         pre_profile_score, profile_amplifier,
-        source, config_version
+        config_version
     )
-    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
     ON CONFLICT (event_id) DO NOTHING
     """
 
     try:
-        logger.info(
-            "Inserting fraud decision event_id=%s",
-            context.event_id,
-        )
+        logger.info("Inserting fraud decision event_id=%s", context.event_id)
 
-        triggered_rules = decision_payload["triggered_rules"]
-        # psycopg2 expects a Python list for the PostgreSQL text[] column.
-        if not isinstance(triggered_rules, list):
-            triggered_rules = list(triggered_rules)
+        # DB column is text[]: store only rule IDs. Reasons are response-only.
+        triggered_rules = [
+            r["rule_id"] if isinstance(r, dict) else r
+            for r in decision_payload["triggered_rules"]
+        ]
 
-    
         with db_connection.cursor() as cursor:
             cursor.execute(
                 sql,
                 (
                     context.event_id,
-                    fraud_type,
-                    context.subject_id,
-                    context.emirates_id_hash,
-                    context.effective_role,
-                    context.exception_code,
+                    context.service,
+                    context.subscriber_id,
                     decision_payload["score"],
                     decision_payload["risk_level"],
-                    None,
                     Json(decision_payload.get("active_liveness_suggestion")),
                     triggered_rules,
                     Json(decision_payload.get("rule_weights", {})),
@@ -108,7 +98,6 @@ def insert_fraud_decision(
                     decision_payload.get("session_amplifier"),
                     decision_payload.get("pre_profile_score"),
                     decision_payload.get("profile_amplifier"),
-                    source,
                     config_version,
                 ),
             )

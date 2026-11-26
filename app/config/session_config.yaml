@@ -21,9 +21,6 @@ session_ttl_seconds:
   # Wallet workflows can span provisioning and sharing operations.
   WALLET: 7200  # 7200 seconds = 2 hours
 
-  # Consent workflows normally complete within an hour.
-  CONSENT: 3600  # 3600 seconds = 1 hour
-
   # Fallback for an unknown service.
   default: 3600  # 3600 seconds = 1 hour
 

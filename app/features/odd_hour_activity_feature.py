@@ -6,16 +6,14 @@ Time-of-day fraud feature builder.
 Rule:
     ODD_HOUR_ACTIVITY -> odd_hour_activity
 
-Detects events occurring inside the configured IST off-hours window
-(config/thresholds.yml). Generic across all services — AUTH/LOGIN/
-CONSENT/WALLET.
+Detects events occurring inside the configured off-hours window
+(timezone from config/thresholds.yml). Generic across all services — AUTH/LOGIN/WALLET.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from zoneinfo import ZoneInfo
-
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from core.config_loader import HotConfig
 from core.context import Context
 from core.errors import ErrorCode
@@ -39,7 +37,7 @@ def build_odd_hours_feature(
     service: str,
 ) -> dict:
     """
-    Detect events occurring inside the configured IST off-hours window.
+    Detect events occurring inside the configured off-hours window (timezone from thresholds.yml).
     Works for ALL taxonomies (not AUTH-only).
     """
     try:
@@ -50,19 +48,25 @@ def build_odd_hours_feature(
         odd_start = int(threshold_config.get("odd_hour_start", 0))
         odd_end = int(threshold_config.get("odd_hour_end", 4))
 
-        ist_time = context.event_time.astimezone(ZoneInfo("Asia/Kolkata"))
+        tz_name = str(threshold_config.get("timezone", "Asia/Dubai"))
+        try:
+            tz = ZoneInfo(tz_name)
+        except ZoneInfoNotFoundError:
+            logger.error("ODD_HOUR_ACTIVITY: unknown timezone %r, using Asia/Dubai", tz_name)
+            tz = ZoneInfo("Asia/Dubai")
 
+        local_time = context.event_time.astimezone(tz)
         if odd_start <= odd_end:
-            is_odd_hour = odd_start <= ist_time.hour < odd_end
+            is_odd_hour = odd_start <= local_time.hour < odd_end
         else:
-            is_odd_hour = ist_time.hour >= odd_start or ist_time.hour < odd_end
+            is_odd_hour = local_time.hour >= odd_start or local_time.hour < odd_end
 
         return {"odd_hour_activity": int(is_odd_hour)}
 
     except Exception as exc:
         logger.exception(
-            "%s: ODD_HOUR_ACTIVITY feature failure subject_id=%s",
+            "%s: ODD_HOUR_ACTIVITY feature failure subscriber_id=%s",
             ErrorCode.INTERNAL_ERROR,
-            context.subject_id,
+            context.subscriber_id,
         )
         raise RuntimeError(ErrorCode.INTERNAL_ERROR) from exc

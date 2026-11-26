@@ -1,7 +1,39 @@
+# Profile score amplifier.
+#
+# The subscriber's existing identity profile can raise a new event's score
+# (applied after the session amplifier):
+#
+#     amplifier = 1 + (band_factor - 1) * confidence      (never below 1.0)
+#     final_score = min(100, pre_profile_score * amplifier)
+#
+# band_factor is looked up from the profile's current overall risk band below.
+# confidence (0.0 - 1.0) comes from the profile's effective event count
+# (service_weights.yaml -> confidence_kappa), so a new profile with little
+# history is amplified only slightly.
+#
+# The computed amplifier is always stored with the decision. While
+# SHADOW_PROFILE_AMPLIFIER is True in core/constants.py it is stored but
+# not applied.
+#
+# Changing these values changes fraud-scoring behavior and should be
+# regression-tested.
+
+# false = the amplifier is always 1.0 (profile never raises a score).
 enabled: true
+
+# Multiplier at full confidence, per risk band. Must be >= 1.0:
+# values below 1.0 are ignored because the amplifier never lowers a score.
+# A band missing from this map uses 1.0.
 band_factors:
+  # No risk or weak signals: no amplification.
   NORISK: 1.0
   LOW: 1.0
+
+  # Moderate risk: up to +15% at full confidence.
   MEDIUM: 1.15
+
+  # Strong risk: up to +35% at full confidence.
   HIGH: 1.35
+
+  # Block-level risk: up to +60% at full confidence.
   CRITICAL: 1.6

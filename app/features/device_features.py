@@ -5,30 +5,27 @@ Rules:
     DEVICE_SHARED_ACCOUNTS (slow accumulation) + DEVICE_SHARED_ACCOUNTS_BURST (velocity)
 
     DEVICE_NEW_DEVICE_ALLOWANCE
-        Flags the first newly observed device after the subject exceeds the
+        Flags the first newly observed device after the subscriber exceeds the
         configured lifetime free-device allowance.
 
     DEVICE_SWITCH_VELOCITY
         Counts newly observed devices added within the configured short window.
 
 Device history for DEVICE_NEW_DEVICE_ALLOWANCE is intentionally permanent.
-The Redis TTL in ``device.device_subject_memory`` applies to the shared-device
-history used by DEVICE_SHARED_ACCOUNTS, not to the subject's lifetime device
+The Redis TTL in ``device.device_subscriber_memory`` applies to the shared-device
+history used by DEVICE_SHARED_ACCOUNTS, not to the subscriber's lifetime device
 registry.
 """
 
 from __future__ import annotations
-
-import time
 import uuid
 from pathlib import Path
 from core.config_loader import HotConfig
 from core.constants import TAXONOMY_TO_SERVICE
 from core.context import Context
-from core.errors import ErrorCode
-from core.logger import logger
 from rules.engine import is_rule_active
 from storage.redis_client import redis_client
+from storage.redis_utils import redis_failure
 
 
 _CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
@@ -50,7 +47,7 @@ def _redis_ttl() -> dict:
 
 def _service_for_context(context: Context) -> str:
     """Map the event taxonomy to the canonical service name."""
-    return TAXONOMY_TO_SERVICE.get(context.action_taxonomy, "AUTH")
+    return TAXONOMY_TO_SERVICE.get(context.service, "AUTH")
 
 
 # DEVICE_SHARED_ACCOUNTS (slow accumulation) + DEVICE_SHARED_ACCOUNTS_BURST (velocity)
@@ -59,12 +56,12 @@ def build_device_shared_features(
     rule_overrides: dict,
 ) -> dict:
     """
-    Count distinct subjects seen on the current device, over two windows,
-    from ONE sorted set (member = subject_id, score = last-seen epoch):
-      device_subject_count  - long window (default 30d)
-      device_subject_burst  - short window (default 1h)
+    Count distinct subscribers seen on the current device, over two windows,
+    from ONE sorted set (member = subscriber_id, score = last-seen epoch):
+      device_subscriber_count  - long window (default 30d)
+      device_subscriber_burst  - short window (default 1h)
     """
-    safe = {"device_subject_count": 0, "device_subject_burst": 0}
+    safe = {"device_subscriber_count": 0, "device_subscriber_burst": 0}
     device_id = context.security_payload.device_id
     if not device_id:
         return safe
@@ -78,15 +75,15 @@ def build_device_shared_features(
 
     try:
         device_cfg = _redis_ttl()["device"]
-        long_window = int(device_cfg["device_subject_memory"])
-        burst_window = min(int(device_cfg["device_subject_burst_window"]), long_window)
+        long_window = int(device_cfg["device_subscriber_memory"])
+        burst_window = min(int(device_cfg["device_subscriber_burst_window"]), long_window)
 
-        # New key name: the old device:subjects:{id} is a SET (WRONGTYPE on ZADD).
-        key = f"device:subjects:win:{device_id}"
+        # New key name: the old device:subscribers:{id} is a SET (WRONGTYPE on ZADD).
+        key = f"device:subscribers:win:{device_id}"
         now = int(context.event_time.timestamp())
 
         pipe = redis_client.pipeline(transaction=True)
-        pipe.zadd(key, {context.subject_id: now})
+        pipe.zadd(key, {context.subscriber_id: now})
         pipe.zremrangebyscore(key, 0, now - long_window)
         pipe.expire(key, long_window)
         pipe.zcard(key)
@@ -94,16 +91,12 @@ def build_device_shared_features(
         *_, long_count, burst_count = pipe.execute()
 
         return {
-            "device_subject_count": int(long_count) if long_active else 0,
-            "device_subject_burst": int(burst_count) if burst_active else 0,
+            "device_subscriber_count": int(long_count) if long_active else 0,
+            "device_subscriber_burst": int(burst_count) if burst_active else 0,
         }
 
-    except Exception as exc:
-        logger.warning(
-            "%s: DEVICE_SHARED_ACCOUNTS Redis failure device_id=%s — fail-open: %s",
-            ErrorCode.REDIS_ERROR, device_id, exc,
-        )
-        return safe
+    except Exception as exc:                       
+        raise redis_failure("DEVICE_SHARED_ACCOUNTS", exc) from exc
 
 
 # DEVICE_NEW_DEVICE_ALLOWANCE
@@ -129,7 +122,7 @@ def build_device_switch_features(
         rule_active = is_rule_active("DEVICE_NEW_DEVICE_ALLOWANCE", service, rule_overrides)
 
 
-        redis_key = f"device:known:subject:{context.subject_id}"
+        redis_key = f"device:known:subscriber:{context.subscriber_id}"
 
         pipe = redis_client.pipeline(transaction=True)
         pipe.sismember(redis_key, device_id)
@@ -153,15 +146,9 @@ def build_device_switch_features(
             "known_device_count": int(known_count),
         }
 
-    except Exception as exc:
-        logger.warning(
-            "%s: DEVICE_NEW_DEVICE_ALLOWANCE Redis failure "
-            "subject_id=%s — fail-open: %s",
-            ErrorCode.REDIS_ERROR,
-            context.subject_id,
-            exc,
-        )
-        return safe
+    except Exception as exc:                       
+        raise redis_failure("DEVICE_NEW_DEVICE_ALLOWANCE", exc) from exc
+
 
 
 # DEVICE_SWITCH_VELOCITY
@@ -192,7 +179,7 @@ def build_device_switch_velocity_feature(
         if not device_switch_result.get("is_new_device", 0):
             return safe
 
-        velocity_key = f"device:switch:velocity:{context.subject_id}"
+        velocity_key = f"device:switch:velocity:{context.subscriber_id}"
         window_seconds = int(
             _thresholds()["DEVICE_SWITCH_VELOCITY"].get(
                 "velocity_window_seconds",
@@ -217,15 +204,8 @@ def build_device_switch_velocity_feature(
 
         return {"device_switch_velocity": int(switch_count)}
 
-    except Exception as exc:
-        logger.warning(
-            "%s: DEVICE_SWITCH_VELOCITY Redis failure "
-            "subject_id=%s — fail-open: %s",
-            ErrorCode.REDIS_ERROR,
-            context.subject_id,
-            exc,
-        )
-        return safe
+    except Exception as exc:                      
+        raise redis_failure("DEVICE_SWITCH_VELOCITY", exc) from exc
 
 
 def build_device_features(

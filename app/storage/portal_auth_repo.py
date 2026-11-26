@@ -19,11 +19,13 @@ Transaction notes:
 
 from __future__ import annotations
 from typing import Optional
+from core.constants import EMAIL_KIND_REGISTRATION_ALERT, EMAIL_STATUS_PENDING
 from core.errors import ErrorCode
 from core.logger import logger
 from psycopg2 import errors as pg_errors
 from psycopg2.extras import RealDictCursor
 
+RATE_WINDOW_MINUTES = 60   # rate-limit look-back; also the purge cutoff
 
 # ---------------------------------------------------------------------------
 # Users
@@ -37,21 +39,22 @@ def create_user(
     username: str,
     email: str,
     hashed_password: str,
-    role: str,
+    role: Optional[str],
+    status: str,
 ) -> dict:
     """Create a portal user and return the persisted user fields."""
     sql = """
-        INSERT INTO users (name, mobile, username, email, password, role)
-        VALUES (%s, %s, %s, %s, %s, %s)
-        RETURNING id, name, mobile, username, email, role, created_at
+        INSERT INTO portal_users (name, mobile, username, email, password_hash, role, status,
+                           email_kind, email_status, email_queued_at)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, NOW())
+        RETURNING id, name, mobile, username, email, role, status, created_at
     """
-
     try:
         with db_connection.cursor() as cur:
-            cur.execute(
-                sql,
-                (name, mobile, username, email, hashed_password, role),
-            )
+            cur.execute(sql, (
+                name, mobile, username, email, hashed_password, role, status,
+                EMAIL_KIND_REGISTRATION_ALERT, EMAIL_STATUS_PENDING,
+            ))
             row = cur.fetchone()
 
         return {
@@ -61,33 +64,24 @@ def create_user(
             "username": row[3],
             "email": row[4],
             "role": row[5],
-            "created_at": row[6].isoformat(),
+            "status": row[6],
+            "created_at": row[7].isoformat(),
         }
 
     except pg_errors.UniqueViolation:
-        # Let the API layer turn this into a 409 (race between the
-        # *_exists checks and the insert)
         raise
-
     except Exception as exc:
-        logger.exception(
-            "create_user failed username=%s",
-            username,
-        )
+        logger.exception("create_user failed username=%s", username)
         raise RuntimeError(ErrorCode.DATABASE_ERROR) from exc
 
 
-def get_user_by_username(
-    db_connection,
-    username: str,
-) -> Optional[dict]:
+def get_user_by_username(db_connection, username: str) -> Optional[dict]:
     """Return one portal user by username, or None when not found."""
     sql = """
-        SELECT id, name, username, password, role, is_active
-        FROM users
+        SELECT id, name, username, password_hash, role, is_active, status, email
+        FROM portal_users
         WHERE username = %s
     """
-
     try:
         with db_connection.cursor() as cur:
             cur.execute(sql, (username,))
@@ -100,17 +94,17 @@ def get_user_by_username(
             "id": str(row[0]),
             "name": row[1],
             "username": row[2],
-            "password": row[3],  # Stored hash; used only for password comparison.
+            "password_hash": row[3],
             "role": row[4],
             "is_active": row[5],
+            "status": row[6],
+            "email": row[7],
         }
 
     except Exception as exc:
-        logger.exception(
-            "get_user_by_username failed username=%s",
-            username,
-        )
+        logger.exception("get_user_by_username failed username=%s", username)
         raise RuntimeError(ErrorCode.DATABASE_ERROR) from exc
+
 
 
 def username_exists(db_connection, username: str) -> bool:
@@ -118,7 +112,7 @@ def username_exists(db_connection, username: str) -> bool:
     try:
         with db_connection.cursor() as cur:
             cur.execute(
-                "SELECT 1 FROM users WHERE username = %s",
+                "SELECT 1 FROM portal_users WHERE username = %s",
                 (username,),
             )
             return cur.fetchone() is not None
@@ -136,7 +130,7 @@ def mobile_exists(db_connection, mobile: str) -> bool:
     try:
         with db_connection.cursor() as cur:
             cur.execute(
-                "SELECT 1 FROM users WHERE mobile = %s",
+                "SELECT 1 FROM portal_users WHERE mobile = %s",
                 (mobile,),
             )
             return cur.fetchone() is not None
@@ -154,7 +148,7 @@ def email_exists(db_connection, email: str) -> bool:
     try:
         with db_connection.cursor() as cur:
             cur.execute(
-                "SELECT 1 FROM users WHERE email = %s",
+                "SELECT 1 FROM portal_users WHERE email = %s",
                 (email,),
             )
             return cur.fetchone() is not None
@@ -167,6 +161,50 @@ def email_exists(db_connection, email: str) -> bool:
         raise RuntimeError(ErrorCode.DATABASE_ERROR) from exc
 
 
+def get_auth_state(db_connection, user_id: str) -> Optional[dict]:
+    """
+    Minimal per-request lookup used to validate a portal JWT against the DB:
+    does the user exist, what is the current role/status, are they active.
+    Primary-key lookup, so it is cheap.
+    """
+    sql = "SELECT id, username, role, status, is_active, email FROM portal_users WHERE id = %s"
+    try:
+        with db_connection.cursor() as cur:
+            cur.execute(sql, (user_id,))
+            row = cur.fetchone()
+
+        if not row:
+            return None
+
+        return {
+            "id": str(row[0]),
+            "username": row[1],
+            "role": row[2],
+            "status": row[3],
+            "is_active": row[4],
+            "email": row[5],
+        }
+
+    except Exception as exc:
+        logger.exception("get_auth_state failed user_id=%s", user_id)
+        raise RuntimeError(ErrorCode.DATABASE_ERROR) from exc
+
+
+def get_superadmin_email(db_connection) -> Optional[str]:
+    """Email of the active, approved superadmin (used for new-registration alerts)."""
+    sql = """
+        SELECT email FROM portal_users
+        WHERE role = 'SUPERADMIN' AND status = 'APPROVED' AND is_active
+    """
+    try:
+        with db_connection.cursor() as cur:
+            cur.execute(sql)
+            row = cur.fetchone()
+        return row[0] if row else None
+    except Exception as exc:
+        logger.exception("get_superadmin_email failed")
+        raise RuntimeError(ErrorCode.DATABASE_ERROR) from exc
+
 # ---------------------------------------------------------------------------
 # Password reset (password_reset_tokens)
 # ---------------------------------------------------------------------------
@@ -174,15 +212,16 @@ def email_exists(db_connection, email: str) -> bool:
 
 def find_user_for_reset(db, identifier: str):
     """
-    Resolve an email or username to a user.
-    Usernames are restricted to [a-zA-Z0-9_], so an '@' means it's an email.
+    Resolve an email or username to an APPROVED user and lock the row, so
+    concurrent forgot-password requests for the same user run one at a time.
+    Usernames are restricted to [a-z0-9_], so an '@' means it's an email.
     """
-    if "@" in identifier:
-        sql = "SELECT id, name, email, is_active FROM users WHERE email = %s"
-        value = identifier.lower()
-    else:
-        sql = "SELECT id, name, email, is_active FROM users WHERE username = %s"
-        value = identifier
+    value = identifier.strip().lower()
+    col = "email" if "@" in value else "username"   # fixed strings, never user input
+    sql = (
+        "SELECT id, name, email, is_active FROM portal_users "
+        f"WHERE {col} = %s AND status = 'APPROVED' FOR UPDATE"
+    )
 
     with db.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(sql, (value,))
@@ -192,7 +231,7 @@ def find_user_for_reset(db, identifier: str):
     return row
 
 
-def count_recent_tokens(db, user_id: str, window_minutes: int = 60) -> int:
+def count_recent_tokens(db, user_id: str, window_minutes: int = RATE_WINDOW_MINUTES) -> int:
     """Count reset tokens issued to the user within the window."""
     with db.cursor() as cur:
         cur.execute(
@@ -204,7 +243,6 @@ def count_recent_tokens(db, user_id: str, window_minutes: int = 60) -> int:
             (user_id, window_minutes),
         )
         return cur.fetchone()[0]
-
 
 def invalidate_active_tokens(db, user_id: str) -> None:
     """Mark every unused token for this user as consumed."""
@@ -253,13 +291,13 @@ def consume_reset_token(db, token_hash: str):
 
 
 def update_user_password(db, user_id: str, hashed_password: str):
-    """Set the new password for an active user. Returns (name, email) or None."""
+    """Set the new password for an active, approved user. Returns (name, email) or None."""
     with db.cursor() as cur:
         cur.execute(
             """
-            UPDATE users
-               SET password = %s
-             WHERE id = %s AND is_active
+            UPDATE portal_users
+               SET password_hash = %s
+             WHERE id = %s AND is_active AND status = 'APPROVED'
          RETURNING name, email
             """,
             (hashed_password, user_id),
@@ -268,9 +306,43 @@ def update_user_password(db, user_id: str, hashed_password: str):
 
 
 def delete_expired_tokens(db) -> int:
-    """Housekeeping: run from a cron/scheduled job."""
+    """Startup housekeeping: remove tokens expired more than a day ago."""
     with db.cursor() as cur:
         cur.execute(
             "DELETE FROM password_reset_tokens WHERE expires_at < now() - interval '1 day'"
         )
         return cur.rowcount
+
+
+def delete_user_tokens(db, user_id: str, older_than_mins: int = 0) -> None:
+    """Delete this user's tokens older than N minutes (0 = every existing token)."""
+    with db.cursor() as cur:
+        cur.execute(
+            """
+            DELETE FROM password_reset_tokens
+             WHERE user_id = %s
+               AND created_at < now() - make_interval(mins => %s)
+            """,
+            (user_id, older_than_mins),
+        )
+
+
+def lock_user_for_token(db, token_hash: str):
+    """
+    Lock the user row that owns this token. Returns user_id (str) or None.
+    Locks only the user, never the token row, so lock order is always
+    user -> tokens (same as issue_reset_token), which rules out deadlocks.
+    """
+    with db.cursor() as cur:
+        cur.execute(
+            """
+            SELECT u.id
+              FROM portal_users u
+              JOIN password_reset_tokens t ON t.user_id = u.id
+             WHERE t.token_hash = %s
+               FOR UPDATE OF u
+            """,
+            (token_hash,),
+        )
+        row = cur.fetchone()
+    return str(row[0]) if row else None

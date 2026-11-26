@@ -11,16 +11,14 @@ Redis state:
     The ``ip:flagged`` set is maintained by the IP reputation service.
     This module performs a read-only membership check.
 
-Fail-open behavior:
-    Redis lookup failures return ``ip_is_flagged = 0`` so the IP rule does not
-    fire when the reputation store is unavailable.
+Fail-closed: a Redis error raises RuntimeError(REDIS_ERROR) and the API returns 503.
 
 """
 
 from __future__ import annotations
-from core.logger import logger
 from service.ip_reputation import REDIS_FLAGGED_KEY
 from storage.redis_client import redis_client
+from storage.redis_utils import redis_failure
 
 
 # IP_BLOCKLIST_MATCH
@@ -38,10 +36,4 @@ def build_ip_reputation_features(src_ip: str | None) -> dict:
         return {"ip_is_flagged": int(bool(flagged))}
 
     except Exception as exc:
-        logger.warning(
-            "[IP_BLOCKLIST_MATCH] Redis lookup failed for ip=%s "
-            "— fail-open: %s",
-            src_ip,
-            exc,
-        )
-        return {"ip_is_flagged": 0}
+        raise redis_failure("IP_BLOCKLIST_MATCH", exc) from exc
